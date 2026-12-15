@@ -16,7 +16,7 @@ export async function DELETE(
     const { id } = await params;
     const backendUrl = process.env.BACKEND_URL;
     const cookieStore = await cookies();
-    let accessToken = cookieStore.get("accessToken")?.value;
+    const accessToken = cookieStore.get("accessToken")?.value;
     const refreshToken = cookieStore.get("refreshToken")?.value;
 
     if (!backendUrl) return NextResponse.json({ message: "Server configuration error" }, { status: 500 });
@@ -75,7 +75,7 @@ export async function PATCH(
     const { id } = await params;
     const backendUrl = process.env.BACKEND_URL;
     const cookieStore = await cookies();
-    let accessToken = cookieStore.get("accessToken")?.value;
+    const accessToken = cookieStore.get("accessToken")?.value;
     const refreshToken = cookieStore.get("refreshToken")?.value;
     const body = await request.json();
 

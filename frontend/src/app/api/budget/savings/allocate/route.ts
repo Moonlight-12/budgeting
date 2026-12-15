@@ -5,7 +5,7 @@ export async function PUT(request: NextRequest) {
   try {
     const backendUrl = process.env.BACKEND_URL;
     const cookieStore = await cookies();
-    let accessToken = cookieStore.get("accessToken")?.value;
+    const accessToken = cookieStore.get("accessToken")?.value;
     const refreshToken = cookieStore.get("refreshToken")?.value;
     const body = await request.json();
 

@@ -9,6 +9,7 @@ interface Category {
   category: string;
   budget: number;
   color: string;
+  icon?: string;
   upCategories: string[];
 }
 

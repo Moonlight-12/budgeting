@@ -5,7 +5,7 @@ export async function POST() {
   try {
     const backendUrl = process.env.BACKEND_URL;
     const cookieStore = await cookies();
-    let accessToken = cookieStore.get("accessToken")?.value;
+    const accessToken = cookieStore.get("accessToken")?.value;
     const refreshToken = cookieStore.get("refreshToken")?.value;
 
     if (!backendUrl) {

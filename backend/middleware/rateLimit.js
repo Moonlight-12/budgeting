@@ -1,4 +1,4 @@
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 
 // Use X-Forwarded-For from Vercel's proxy as the client IP
 const keyGenerator = (req) => {

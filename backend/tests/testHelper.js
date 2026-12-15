@@ -5,7 +5,9 @@ let mongod;
 
 async function connect() {
   mongod = await MongoMemoryServer.create();
-  await mongoose.connect(mongod.getUri());
+  // MongoDB driver v7 loads `os` via dynamic import(), which Jest's CommonJS
+  // runtime can't do without --experimental-vm-modules. Pass it explicitly.
+  await mongoose.connect(mongod.getUri(), { runtimeAdapters: { os: require("os") } });
 }
 
 async function disconnect() {

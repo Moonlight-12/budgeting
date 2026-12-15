@@ -1,4 +1,4 @@
-jest.mock("../config/db", () => jest.fn().mockResolvedValue(undefined));
+jest.mock("../config/db", () => Object.assign(jest.fn().mockResolvedValue(undefined), { isReadOnly: () => false }));
 jest.mock("../middleware/rateLimit", () => ({
   authLimiter: (req, res, next) => next(),
   apiLimiter: (req, res, next) => next(),
