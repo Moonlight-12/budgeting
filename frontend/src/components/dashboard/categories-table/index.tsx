@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, useMemo } from "react";
 import { TrendingDown, TrendingUp, Minus, X, Pencil, Check, PiggyBank, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import TransactionDetailModal from "@/src/components/dashboard/transactions-table/transaction-detail-modal";
 import { useCurrency } from "@/src/contexts/currency-context";
+import { currentPeriod } from "@/src/lib/period";
 import { useHydrated } from "@/src/lib/use-hydrated";
 import { fmt as fmtCurrency } from "@/src/lib/currency";
 
@@ -96,7 +97,7 @@ function getDate(txn: Transaction) {
   return new Date(raw).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 }
 
-function CategoryTransactionsModal({ row, onClose, onBudgetSaved, onTransactionMoved, periodFrom, periodTo }: { row: Row; onClose: () => void; onBudgetSaved: (newBudgetCents: number) => void; onTransactionMoved: (valueInCents: number, newCategoryId: string) => void; periodFrom: string; periodTo: string }) {
+function CategoryTransactionsModal({ row, onClose, onBudgetSaved, onTransactionMoved }: { row: Row; onClose: () => void; onBudgetSaved: (newBudgetCents: number) => void; onTransactionMoved: (valueInCents: number, newCategoryId: string) => void }) {
   const { fmtFull } = useFormatters();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -107,10 +108,17 @@ function CategoryTransactionsModal({ row, onClose, onBudgetSaved, onTransactionM
   const [currentBudgetCents, setCurrentBudgetCents] = useState(row.budgetCents);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const { billingStartDay } = useCurrency();
+
   useEffect(() => {
-    const from = new Date(periodFrom).getTime();
-    const to = new Date(periodTo).getTime();
-    fetch("/api/transactions/all")
+    // Derive the range from the billing day directly (local midnight of the
+    // first day up to the end of the last day) rather than relying on the
+    // parent's summary response.
+    const period = currentPeriod(billingStartDay);
+    const from = period.start.getTime();
+    const to = period.end.getTime() + 86_400_000 - 1;
+    const ctrl = new AbortController();
+    fetch("/api/transactions/all", { signal: ctrl.signal })
       .then((r) => r.json())
       .then((data) => {
         const all: Transaction[] = data.transactions ?? [];
@@ -122,9 +130,14 @@ function CategoryTransactionsModal({ row, onClose, onBudgetSaved, onTransactionM
           })
         );
       })
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, [row.categoryId, periodFrom, periodTo]);
+      .catch((err) => {
+        if (err?.name !== "AbortError") console.error(err);
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
+    return () => ctrl.abort();
+  }, [row.categoryId, billingStartDay]);
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -267,9 +280,6 @@ export default function CategoriesTable() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [periodLabel, setPeriodLabel] = useState("");
-  const [periodFrom, setPeriodFrom] = useState("");
-  const [periodTo, setPeriodTo] = useState("");
   const [selectedRow, setSelectedRow] = useState<Row | null>(null);
 
   // Savings / allocation state
@@ -291,6 +301,7 @@ export default function CategoriesTable() {
       fetch("/api/budget/savings", { signal: ctrl.signal }).then((r) => r.json()),
     ])
       .then(([summaryData, categoriesData, savingsData]) => {
+        if (ctrl.signal.aborted) return;
         const categories: Category[] = categoriesData.categories ?? [];
         const current: CategorySpend[] = summaryData.current ?? [];
         const previous: CategorySpend[] = summaryData.previous ?? [];
@@ -329,19 +340,6 @@ export default function CategoriesTable() {
         }
         setAllocationDraft(draft);
 
-        if (summaryData.period?.from) {
-          const from = new Date(summaryData.period.from).toLocaleDateString("en-AU", {
-            day: "numeric",
-            month: "short",
-          });
-          const to = new Date(summaryData.period.to).toLocaleDateString("en-AU", {
-            day: "numeric",
-            month: "short",
-          });
-          setPeriodFrom(summaryData.period.from);
-          setPeriodTo(summaryData.period.to);
-          setPeriodLabel(`${from} – ${to}`);
-        }
       })
       .catch((err) => {
         if (err?.name !== "AbortError") console.error(err);
@@ -745,8 +743,6 @@ export default function CategoriesTable() {
         <CategoryTransactionsModal
           row={selectedRow}
           onClose={() => setSelectedRow(null)}
-          periodFrom={periodFrom}
-          periodTo={periodTo}
           onBudgetSaved={(newBudgetCents) => {
             setRows((prev) =>
               prev.map((r) =>
