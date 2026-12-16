@@ -157,14 +157,14 @@ function CategoryTransactionsModal({ row, onClose, onBudgetSaved, onTransactionM
         onClick={onClose}
       >
       <div
-          className="bg-zinc-950 border border-white/10 rounded-2xl w-full max-w-lg max-h-[80vh] flex flex-col"
+          className="rounded-3xl border border-line-strong bg-surface w-full max-w-lg max-h-[80vh] flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/8 shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-line shrink-0">
           <div className="flex items-center gap-2.5 flex-wrap">
             <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: row.color }} />
-            <h2 className="text-white font-semibold">{row.name}</h2>
+            <h2 className="text-ink font-semibold">{row.name}</h2>
             {!loading && (
               <span className="text-xs text-zinc-500 bg-zinc-800 px-2 py-0.5 rounded-full">
                 {transactions.length} transactions
@@ -180,7 +180,7 @@ function CategoryTransactionsModal({ row, onClose, onBudgetSaved, onTransactionM
                   value={budgetInput}
                   onChange={(e) => setBudgetInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") saveBudget(); if (e.key === "Escape") setEditingBudget(false); }}
-                  className="w-24 bg-zinc-800 border border-white/15 rounded-lg px-2 py-1 text-sm text-white focus:outline-none focus:border-white/30"
+                  className="w-24 bg-zinc-800 border border-white/15 rounded-lg px-2 py-1 text-sm text-ink focus:outline-none focus:border-white/30"
                 />
                 <button
                   onClick={saveBudget}
@@ -191,7 +191,7 @@ function CategoryTransactionsModal({ row, onClose, onBudgetSaved, onTransactionM
                 </button>
                 <button
                   onClick={() => setEditingBudget(false)}
-                  className="p-1 text-zinc-500 hover:text-white transition-colors"
+                  className="p-1 text-zinc-500 hover:text-ink transition-colors"
                 >
                   <X size={14} />
                 </button>
@@ -208,7 +208,7 @@ function CategoryTransactionsModal({ row, onClose, onBudgetSaved, onTransactionM
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors shrink-0"
+            className="p-1.5 text-zinc-500 hover:text-ink hover:bg-zinc-800 rounded-lg transition-colors shrink-0"
           >
             <X size={16} />
           </button>
@@ -226,10 +226,10 @@ function CategoryTransactionsModal({ row, onClose, onBudgetSaved, onTransactionM
                 {transactions.map((txn) => {
                   const isNegative = txn.valueInCents < 0;
                   return (
-                    <tr key={txn._id} onClick={() => setSelectedTxn(txn)} className="border-b border-white/5 hover:bg-white/4 transition-colors cursor-pointer">
+                    <tr key={txn._id} onClick={() => setSelectedTxn(txn)} className="border-b border-line hover:bg-white/4 transition-colors cursor-pointer">
                       <td className="px-5 py-3 text-zinc-400 whitespace-nowrap text-xs">{getDate(txn)}</td>
-                      <td className="px-4 py-3 text-white truncate max-w-[240px]">{txn.description}</td>
-                      <td className={`px-5 py-3 text-right font-medium tabular-nums whitespace-nowrap ${isNegative ? "text-rose-400" : "text-emerald-400"}`}>
+                      <td className="px-4 py-3 text-ink truncate max-w-[240px]">{txn.description}</td>
+                      <td className={`px-5 py-3 text-right font-medium num whitespace-nowrap ${isNegative ? "text-rose-400" : "text-emerald-400"}`}>
                         {fmtFull(txn.valueInCents, txn.currency ?? "AUD")}
                       </td>
                     </tr>
@@ -413,22 +413,22 @@ export default function CategoriesTable() {
   };
 
   return (
-    <div className="bg-zinc-900 border border-white/8 rounded-2xl overflow-hidden">
-      <div className="px-5 py-4 flex items-center justify-between border-b border-white/8">
-        <h2 className="text-sm font-semibold text-white">Spending by Category</h2>
+    <div className="rounded-3xl border border-line bg-surface overflow-hidden">
+      <div className="px-5 py-4 flex items-center justify-between border-b border-line">
+        <h2 className="font-display text-lg font-semibold">Spending by category</h2>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setBillingStartDay(Math.max(1, billingStartDay - 1))}
-              className="w-5 h-5 flex items-center justify-center rounded text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors text-xs"
+              className="w-5 h-5 flex items-center justify-center rounded text-zinc-400 hover:text-ink hover:bg-zinc-700 transition-colors text-xs"
             >−</button>
             <div className="text-center">
-              <div className="text-xs text-zinc-300 tabular-nums leading-tight">{mounted ? ordinal(billingStartDay) : ""}</div>
+              <div className="text-xs text-zinc-300 num leading-tight">{mounted ? ordinal(billingStartDay) : ""}</div>
               <div className="text-[10px] text-zinc-500 leading-tight whitespace-nowrap">{mounted ? computePeriodLabel(billingStartDay) : ""}</div>
             </div>
             <button
               onClick={() => setBillingStartDay(Math.min(28, billingStartDay + 1))}
-              className="w-5 h-5 flex items-center justify-center rounded text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors text-xs"
+              className="w-5 h-5 flex items-center justify-center rounded text-zinc-400 hover:text-ink hover:bg-zinc-700 transition-colors text-xs"
             >+</button>
           </div>
           {savedBalance > 0 && (
@@ -443,23 +443,23 @@ export default function CategoriesTable() {
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-white/5">
-              <th className="text-left px-5 py-3 text-xs text-zinc-500 font-medium uppercase tracking-wider sticky left-0 bg-zinc-900 z-10">
+            <tr className="border-b border-line">
+              <th className="text-left px-5 py-3 text-xs text-ink-3 font-medium sticky left-0 bg-surface z-10">
                 Category
               </th>
-              <th className="hidden sm:table-cell text-right px-4 py-3 text-xs text-zinc-500 font-medium uppercase tracking-wider">
+              <th className="hidden sm:table-cell text-right px-4 py-3 text-xs text-ink-3 font-medium">
                 Budget
               </th>
-              <th className="text-right px-4 py-3 text-xs text-zinc-500 font-medium uppercase tracking-wider">
+              <th className="text-right px-4 py-3 text-xs text-ink-3 font-medium">
                 Spent
               </th>
-              <th className="px-4 py-3 text-xs text-zinc-500 font-medium uppercase tracking-wider min-w-28">
+              <th className="px-4 py-3 text-xs text-ink-3 font-medium min-w-28">
                 Progress
               </th>
-              <th className="hidden lg:table-cell text-right px-4 py-3 text-xs text-zinc-500 font-medium uppercase tracking-wider">
+              <th className="hidden lg:table-cell text-right px-4 py-3 text-xs text-ink-3 font-medium">
                 Remaining
               </th>
-              <th className="hidden lg:table-cell text-right px-5 py-3 text-xs text-zinc-500 font-medium uppercase tracking-wider">
+              <th className="hidden lg:table-cell text-right px-5 py-3 text-xs text-ink-3 font-medium">
                 vs Last Period
               </th>
             </tr>
@@ -492,15 +492,15 @@ export default function CategoriesTable() {
                   <tr
                     key={row.categoryId}
                     onClick={() => setSelectedRow(row)}
-                    className="border-b border-white/5 hover:bg-white/2 transition-colors cursor-pointer"
+                    className="border-b border-line hover:bg-hover transition-colors cursor-pointer"
                   >
-                    <td className="px-5 py-3.5 sticky left-0 bg-zinc-900 z-10">
+                    <td className="px-5 py-3.5 sticky left-0 bg-surface z-10">
                       <div className="flex items-center gap-2.5">
                         <span
                           className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                           style={{ backgroundColor: row.color }}
                         />
-                        <span className="text-white font-medium">{row.name}</span>
+                        <span className="text-ink font-medium">{row.name}</span>
                       </div>
                     </td>
                     <td className="hidden sm:table-cell px-4 py-3.5 text-right text-zinc-400">
@@ -517,7 +517,7 @@ export default function CategoriesTable() {
                         <span className="text-zinc-600">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 text-right text-white font-medium">
+                    <td className="px-4 py-3.5 text-right text-ink font-medium">
                       {fmt(row.spentCents)}
                     </td>
                     <td className="px-4 py-3.5">
@@ -584,14 +584,14 @@ export default function CategoriesTable() {
           {/* Total remaining row */}
           {!loading && rows.length > 0 && (
             <tfoot>
-              <tr className="border-t border-white/10 bg-white/[0.02]">
-                <td className="px-5 py-3.5 sticky left-0 bg-zinc-900 z-10">
-                  <span className="text-white font-semibold text-xs uppercase tracking-wider">Total</span>
+              <tr className="border-t border-line-strong bg-white/[0.02]">
+                <td className="px-5 py-3.5 sticky left-0 bg-surface z-10">
+                  <span className="text-ink font-semibold text-xs uppercase tracking-wider">Total</span>
                 </td>
                 <td className="px-4 py-3.5 text-right text-zinc-300 font-semibold">
                   {totals.totalBudget > 0 ? fmt(totals.totalBudget) : "—"}
                 </td>
-                <td className="px-4 py-3.5 text-right text-white font-semibold">
+                <td className="px-4 py-3.5 text-right text-ink font-semibold">
                   {fmt(totals.totalSpent)}
                 </td>
                 <td className="px-4 py-3.5">
@@ -645,10 +645,10 @@ export default function CategoriesTable() {
 
       {/* Allocation panel */}
       {savedBalance > 0 && !loading && (
-        <div className="border-t border-white/8">
+        <div className="border-t border-line">
           <button
             onClick={() => setShowAllocationPanel((v) => !v)}
-            className="w-full px-5 py-3 flex items-center justify-between text-sm text-zinc-400 hover:text-white hover:bg-white/[0.02] transition-colors"
+            className="w-full px-5 py-3 flex items-center justify-between text-sm text-zinc-400 hover:text-ink hover:bg-white/[0.02] transition-colors"
           >
             <div className="flex items-center gap-2">
               <PiggyBank size={14} className="text-emerald-400" />
@@ -665,7 +665,7 @@ export default function CategoriesTable() {
               {/* Unallocated indicator */}
               <div className="flex items-center justify-between text-xs">
                 <span className="text-zinc-500">
-                  Allocated: <span className="text-white">{fmt(draftAllocatedTotal)}</span>
+                  Allocated: <span className="text-ink">{fmt(draftAllocatedTotal)}</span>
                 </span>
                 <span className={unallocatedBalance < 0 ? "text-rose-400" : "text-emerald-400"}>
                   {unallocatedBalance < 0 ? "Over by " : "Remaining: "}
@@ -712,7 +712,7 @@ export default function CategoriesTable() {
                               [row.categoryId]: e.target.value,
                             }))
                           }
-                          className="w-16 bg-zinc-900 border border-white/10 rounded px-2 py-1 text-xs text-white text-right focus:outline-none focus:border-white/25 tabular-nums"
+                          className="w-16 bg-zinc-900 border border-line-strong rounded px-2 py-1 text-xs text-ink text-right outline-none focus:border-mint-line num"
                         />
                       </div>
                     </div>
@@ -723,7 +723,7 @@ export default function CategoriesTable() {
               <button
                 onClick={handleApplyAllocations}
                 disabled={savingAllocations || unallocatedBalance < 0}
-                className="w-full mt-2 px-4 py-2 text-sm font-medium rounded-lg bg-emerald-500 text-white hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+                className="w-full mt-2 px-4 py-2 text-sm font-medium rounded-lg bg-mint text-mint-ink hover:bg-mint-strong disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
               >
                 {savingAllocations && <Loader2 size={14} className="animate-spin" />}
                 Apply Allocations

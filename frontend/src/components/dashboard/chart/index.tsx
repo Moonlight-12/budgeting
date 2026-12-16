@@ -24,7 +24,7 @@ function fmtDate(raw: string | null) {
   });
 }
 
-function SpendingModal({
+export function SpendingModal({
   onClose,
   spending,
   budget,
@@ -75,29 +75,29 @@ function SpendingModal({
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
 
       <div
-        className="relative w-full max-w-lg max-h-[80vh] bg-zinc-900 border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        className="relative w-full max-w-lg max-h-[80vh] bg-zinc-900 border border-line-strong rounded-2xl shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/8 shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-line shrink-0">
           <div>
-            <h3 className="text-sm font-semibold text-white">
+            <h3 className="text-sm font-semibold text-ink">
               Current Period Spending
             </h3>
             <p className="text-xs text-zinc-500 mt-0.5">
-              {fmtVal(spending)} spent of {fmtVal(budget * 100)} budget
+              {fmtVal(spending * 100)} spent of {fmtVal(budget * 100)} budget
             </p>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-ink hover:bg-zinc-800 transition-colors"
           >
             <X size={16} />
           </button>
         </div>
 
         {/* Summary bar */}
-        <div className="px-5 py-3 border-b border-white/5 flex items-center gap-3">
+        <div className="px-5 py-3 border-b border-line flex items-center gap-3">
           <div className="flex-1 h-2 bg-zinc-800 rounded-full overflow-hidden">
             <div
               className="h-full rounded-full transition-all"
@@ -107,7 +107,7 @@ function SpendingModal({
               }}
             />
           </div>
-          <span className="text-xs text-zinc-500 tabular-nums shrink-0">
+          <span className="text-xs text-zinc-500 num shrink-0">
             {budget > 0 ? `${Math.round((spending / budget) * 100)}%` : "—"}
           </span>
         </div>
@@ -128,15 +128,15 @@ function SpendingModal({
                 {expenses.map((txn) => (
                   <tr
                     key={txn._id}
-                    className="border-b border-white/5 hover:bg-white/[0.02] transition-colors"
+                    className="border-b border-line hover:bg-white/[0.02] transition-colors"
                   >
                     <td className="px-5 py-3 text-zinc-500 whitespace-nowrap text-xs w-16">
                       {fmtDate(txn.transactionDate ?? txn.settleDate)}
                     </td>
-                    <td className="px-3 py-3 text-white truncate max-w-[240px]">
+                    <td className="px-3 py-3 text-ink truncate max-w-[240px]">
                       {txn.description}
                     </td>
-                    <td className="px-5 py-3 text-right text-rose-400 font-medium tabular-nums whitespace-nowrap">
+                    <td className="px-5 py-3 text-right text-rose-400 font-medium num whitespace-nowrap">
                       {fmtAmount(txn.valueInCents)}
                     </td>
                   </tr>
@@ -148,10 +148,10 @@ function SpendingModal({
 
         {/* Footer */}
         {!loading && expenses.length > 0 && (
-          <div className="px-5 py-3 border-t border-white/8 flex items-center justify-between text-xs text-zinc-500 shrink-0">
+          <div className="px-5 py-3 border-t border-line flex items-center justify-between text-xs text-zinc-500 shrink-0">
             <span>{expenses.length} transactions</span>
-            <span className="text-white font-medium">
-              Total: {fmtVal(spending)}
+            <span className="text-ink font-medium">
+              Total: {fmtVal(spending * 100)}
             </span>
           </div>
         )}
@@ -202,7 +202,7 @@ export default function Chart() {
           classNames={{
             svg: "w-32 h-32 group-hover:drop-shadow-[0_0_8px_rgba(16,185,129,0.2)] transition-[filter]",
             indicator: isOverBudget ? "stroke-rose-500" : "stroke-emerald-500",
-            value: "text-xl font-semibold text-white",
+            value: "text-xl font-semibold text-ink",
             label: "text-zinc-500 text-xs",
           }}
           showValueLabel={true}

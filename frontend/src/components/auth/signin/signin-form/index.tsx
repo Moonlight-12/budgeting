@@ -89,7 +89,7 @@ export default function SigninForm() {
     const btn = document.getElementById("google-signin-btn");
     if (btn) {
       window.google?.accounts.id.renderButton(btn, {
-        theme: "outline",
+        theme: "filled_black",
         size: "large",
         width: btn.offsetWidth || 320,
         text: "signin_with",
@@ -125,11 +125,14 @@ export default function SigninForm() {
   const showGoogle = !!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
   return (
-    <form className="py-4" onSubmit={handleSubmit}>
+    <form className="flex flex-col" onSubmit={handleSubmit}>
+      <h1 className="mb-1 font-display text-2xl font-semibold">Welcome back</h1>
+      <p className="mb-6 text-ink-2">Sign in to see what&apos;s left to spend.</p>
       <FieldGroup>
         <Field>
           <FieldLabel>Username</FieldLabel>
-          <Input
+          <Input className="h-11 rounded-xl bg-rail px-3.5"
+            autoComplete="username"
             placeholder="Username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -140,8 +143,9 @@ export default function SigninForm() {
       <FieldGroup className="my-5">
         <Field>
           <FieldLabel>Password</FieldLabel>
-          <Input
+          <Input className="h-11 rounded-xl bg-rail px-3.5"
             type="password"
+            autoComplete="current-password"
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -149,37 +153,39 @@ export default function SigninForm() {
         </Field>
       </FieldGroup>
 
-      <Field>
-        <FieldLabel className="text-red-500">{error}</FieldLabel>
-      </Field>
+      {error && (
+        <p role="alert" className="mb-3 text-sm text-danger">
+          {error}
+        </p>
+      )}
 
-      <Button className="w-full" type="submit" disabled={loading}>
-        {loading ? "Signing in..." : "Submit"}
+      <Button className="w-full h-12 rounded-xl text-[15px] font-semibold" type="submit" disabled={loading}>
+        {loading ? "Signing in…" : "Sign in"}
       </Button>
 
       <p className="text-right text-sm mt-2">
-        <Link href="/auth/forgot-password" className="text-zinc-500 hover:underline text-xs">
+        <Link href="/auth/forgot-password" className="text-[13px] text-ink-2 hover:text-ink hover:underline">
           Forgot password?
         </Link>
       </p>
 
-      <p className="text-center text-sm text-zinc-500 mt-4">
+      <p className="text-center text-sm text-ink-3 mt-4">
         Don&apos;t have an account?{" "}
-        <Link href="/auth/signup" className="text-zinc-900 font-medium hover:underline">
-          Register
+        <Link href="/auth/signup" className="font-medium text-mint hover:underline">
+          Create one
         </Link>
       </p>
 
       {showGoogle && (
         <>
           <div className="flex items-center gap-3 my-4">
-            <div className="flex-1 h-px bg-gray-200" />
-            <span className="text-xs text-gray-400">or</span>
-            <div className="flex-1 h-px bg-gray-200" />
+            <div className="flex-1 h-px bg-line" />
+            <span className="text-xs text-ink-3">or</span>
+            <div className="flex-1 h-px bg-line" />
           </div>
 
           {googleLoading ? (
-            <div className="w-full h-10 flex items-center justify-center text-sm text-gray-500">
+            <div className="w-full h-10 flex items-center justify-center text-sm text-ink-3">
               Signing in…
             </div>
           ) : (

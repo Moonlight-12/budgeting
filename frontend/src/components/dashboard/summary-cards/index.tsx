@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { TrendingDown, TrendingUp, ArrowLeftRight, Zap } from "lucide-react";
 import { useCurrency } from "@/src/contexts/currency-context";
 import { fmt } from "@/src/lib/currency";
 
@@ -13,13 +12,13 @@ interface SummaryData {
   count: number;
 }
 
-export default function SummaryCards() {
+export default function SummaryCards({ version = 0 }: { version?: number }) {
   const { preferredCurrency, billingStartDay } = useCurrency();
   const [data, setData] = useState<SummaryData | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Summary data from Up Bank is always AUD cents
-  const f = (cents: number) => fmt(cents, "AUD", preferredCurrency);
+  const f = (cents: number) => fmt(Math.abs(cents), "AUD", preferredCurrency);
 
   useEffect(() => {
     const utcOffset = new Date().getTimezoneOffset();
@@ -28,61 +27,35 @@ export default function SummaryCards() {
       .then(setData)
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [billingStartDay]);
+  }, [billingStartDay, version]);
 
-  const cards = [
+  const tiles = [
+    { label: "Total spent", value: data?.totalSpending, tone: "text-spend" },
+    { label: "Total income", value: data?.totalIncome, tone: "text-income" },
+    { label: "Biggest expense", value: data?.biggestExpense, tone: "" },
     {
-      label: "Total Spent",
-      value: loading ? "—" : f(data?.totalSpending ?? 0),
-      icon: TrendingDown,
-      iconColor: "text-rose-400",
-      bgColor: "bg-rose-500/10",
-      valueColor: "text-rose-400",
-    },
-    {
-      label: "Total Income",
-      value: loading ? "—" : f(data?.totalIncome ?? 0),
-      icon: TrendingUp,
-      iconColor: "text-emerald-400",
-      bgColor: "bg-emerald-500/10",
-      valueColor: "text-emerald-400",
-    },
-    {
-      label: "Avg Transaction",
-      value: loading ? "—" : f(data?.avgTransaction ?? 0),
-      icon: ArrowLeftRight,
-      iconColor: "text-violet-400",
-      bgColor: "bg-violet-500/10",
-      valueColor: "text-white",
-    },
-    {
-      label: "Biggest Expense",
-      value: loading ? "—" : f(data?.biggestExpense ?? 0),
-      icon: Zap,
-      iconColor: "text-amber-400",
-      bgColor: "bg-amber-500/10",
-      valueColor: "text-amber-400",
+      label: "Avg transaction",
+      value: data?.avgTransaction,
+      tone: "",
+      note: data ? `${data.count} transaction${data.count === 1 ? "" : "s"}` : undefined,
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      {cards.map(({ label, value, icon: Icon, iconColor, bgColor, valueColor }) => (
-        <div
-          key={label}
-          className="bg-zinc-900 border border-white/8 rounded-2xl p-4 flex flex-col gap-3"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-zinc-500 uppercase tracking-wider font-medium">
-              {label}
-            </span>
-            <div className={`${bgColor} rounded-lg p-1.5`}>
-              <Icon size={14} className={iconColor} />
-            </div>
-          </div>
-          <span className={`text-xl font-semibold ${valueColor}`}>{value}</span>
+    <dl className="grid grid-cols-2 gap-3 sm:gap-4">
+      {tiles.map(({ label, value, tone, note }) => (
+        <div key={label} className="flex flex-col gap-1.5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+          <dt className="text-xs text-ink-3">{label}</dt>
+          <dd className={`num text-lg font-medium sm:text-[22px] ${tone}`}>
+            {loading ? (
+              <span className="inline-block h-6 w-24 animate-pulse rounded-md bg-raised" aria-label="Loading" />
+            ) : (
+              f(value ?? 0)
+            )}
+          </dd>
+          {note && <dd className="text-xs text-ink-3">{note}</dd>}
         </div>
       ))}
-    </div>
+    </dl>
   );
 }

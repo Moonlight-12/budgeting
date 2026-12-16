@@ -20,10 +20,10 @@ function CustomTooltip({ active, payload, label, preferredCurrency }: {
   if (!active || !payload?.length) return null;
   const fmt = (cents: number) => fmtCurrency(toDisplayValue(cents, "AUD", preferredCurrency), preferredCurrency);
   return (
-    <div className="bg-zinc-800 border border-white/10 rounded-xl px-3 py-2 text-xs shadow-xl">
+    <div className="rounded-xl border border-line-strong bg-raised px-3 py-2 text-xs shadow-xl">
       <p className="text-zinc-400 mb-1">{label}</p>
       {payload.map((p) => (
-        <p key={p.name} className={p.name === "spending" ? "text-rose-400" : "text-emerald-400"}>
+        <p key={p.name} className={`num ${p.name === "spending" ? "text-spend" : "text-income"}`}>
           {p.name === "spending" ? "Spent" : "Income"}: {fmt(p.value)}
         </p>
       ))}
@@ -31,7 +31,7 @@ function CustomTooltip({ active, payload, label, preferredCurrency }: {
   );
 }
 
-export default function SpendingTrends() {
+export default function SpendingTrends({ version = 0 }: { version?: number }) {
   const { preferredCurrency, billingStartDay } = useCurrency();
   const [trends, setTrends] = useState<TrendPoint[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,35 +44,36 @@ export default function SpendingTrends() {
       .then((data) => setTrends(data.trends ?? []))
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [billingStartDay]);
+  }, [billingStartDay, version]);
 
   const maxSpending = Math.max(...trends.map((t) => t.spending), 1);
 
   return (
-    <div className="bg-zinc-900 border border-white/8 rounded-2xl p-5">
+    <section aria-labelledby="trends-h" className="h-full rounded-3xl border border-line bg-surface p-6">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-sm font-semibold text-white">Spending Trends</h2>
-          <p className="text-xs text-zinc-500 mt-0.5">Last 6 billing periods</p>
+          <h2 id="trends-h" className="font-display text-lg font-semibold">Spending trends</h2>
+          <p className="mt-0.5 text-[13px] text-ink-3">Last 6 billing periods</p>
         </div>
         {!loading && trends.length > 0 && (
-          <div className="flex items-center gap-4 text-xs text-zinc-500">
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-rose-500/70 inline-block" />Spending</span>
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-500/70 inline-block" />Income</span>
+          <div className="flex items-center gap-4 text-xs text-ink-2">
+            <span className="flex items-center gap-1.5"><span className="inline-block size-2.5 rounded-sm bg-income" />Income</span>
+            <span className="flex items-center gap-1.5"><span className="inline-block size-2.5 rounded-sm bg-spend" />Spending</span>
           </div>
         )}
       </div>
 
       {loading ? (
-        <div className="h-48 flex items-center justify-center text-zinc-500 text-sm">Loading...</div>
+        <div className="h-48 animate-pulse rounded-2xl bg-raised" aria-label="Loading" />
       ) : trends.length === 0 ? (
-        <div className="h-48 flex items-center justify-center text-zinc-500 text-sm">No data yet</div>
+        <div className="flex h-48 items-center justify-center text-sm text-ink-3">No data yet — sync to see trends</div>
       ) : (
-        <ResponsiveContainer width="100%" height={200}>
+        <div role="img" aria-label="Income and spending for the last six billing periods">
+        <ResponsiveContainer width="100%" height={220}>
           <BarChart data={trends} barGap={4} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-            <XAxis dataKey="label" tick={{ fill: "#71717a", fontSize: 11 }} axisLine={false} tickLine={false} />
+            <XAxis dataKey="label" tick={{ fill: "#98a2b3", fontSize: 11, fontFamily: "var(--font-mono)" }} axisLine={false} tickLine={false} />
             <YAxis
-              tick={{ fill: "#71717a", fontSize: 10 }}
+              tick={{ fill: "#98a2b3", fontSize: 10, fontFamily: "var(--font-mono)" }}
               axisLine={false}
               tickLine={false}
               width={56}
@@ -80,11 +81,12 @@ export default function SpendingTrends() {
             />
             <Tooltip content={<CustomTooltip preferredCurrency={preferredCurrency} />} cursor={{ fill: "rgba(255,255,255,0.03)" }} />
             <ReferenceLine y={maxSpending} stroke="rgba(255,255,255,0.04)" strokeDasharray="3 3" />
-            <Bar dataKey="spending" fill="rgba(244,63,94,0.7)" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="income" fill="rgba(16,185,129,0.7)" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="income" fill="#60a5fa" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="spending" fill="#fb923c" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
+        </div>
       )}
-    </div>
+    </section>
   );
 }

@@ -136,25 +136,28 @@ export default function TransactionDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex justify-end"
       onClick={onClose}
     >
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
 
       {/* Modal */}
       <div
-        className="relative w-full max-w-md bg-zinc-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Transaction details"
+        className="relative h-full w-full max-w-[440px] overflow-y-auto border-l border-line-strong bg-surface shadow-2xl animate-in slide-in-from-right duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/8">
-          <h3 className="text-sm font-semibold text-white">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-line">
+          <h3 className="text-sm font-semibold text-ink">
             Transaction Details
           </h3>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-ink hover:bg-zinc-800 transition-colors"
           >
             <X size={16} />
           </button>
@@ -163,7 +166,7 @@ export default function TransactionDetailModal({
         {/* Amount hero */}
         <div className="px-5 pt-5 pb-4 text-center">
           <p
-            className={`text-3xl font-bold tabular-nums ${
+            className={`text-3xl font-bold num ${
               isNegative ? "text-rose-400" : "text-emerald-400"
             }`}
           >
@@ -183,7 +186,7 @@ export default function TransactionDetailModal({
             </div>
             <div>
               <p className="text-xs text-zinc-500">Date</p>
-              <p className="text-white">
+              <p className="text-ink">
                 {fmtDate(dateRaw)}
                 {dateRaw && (
                   <span className="ml-2 text-zinc-500">{fmtTime(dateRaw)}</span>
@@ -199,7 +202,7 @@ export default function TransactionDetailModal({
             </div>
             <div>
               <p className="text-xs text-zinc-500">Status</p>
-              <p className="text-white capitalize">
+              <p className="text-ink capitalize">
                 {transaction.status ?? "—"}
               </p>
             </div>
@@ -213,7 +216,7 @@ export default function TransactionDetailModal({
               </div>
               <div>
                 <p className="text-xs text-zinc-500">Up Bank Category</p>
-                <p className="text-white">
+                <p className="text-ink">
                   {prettify(transaction.upCategoryId)}
                 </p>
               </div>
@@ -230,7 +233,7 @@ export default function TransactionDetailModal({
                 </div>
                 <div>
                   <p className="text-xs text-zinc-500">Settled</p>
-                  <p className="text-white">
+                  <p className="text-ink">
                     {fmtDate(transaction.settleDate)}
                   </p>
                 </div>
@@ -239,7 +242,7 @@ export default function TransactionDetailModal({
         </div>
 
         {/* Note */}
-        <div className="mx-5 mb-4 p-4 bg-zinc-800/60 border border-white/5 rounded-xl">
+        <div className="mx-5 mb-4 p-4 bg-zinc-800/60 border border-line rounded-xl">
           <label className="block text-xs font-medium text-zinc-400 mb-2">
             <FileText size={12} className="inline mr-1 -mt-0.5" />
             Note
@@ -249,12 +252,12 @@ export default function TransactionDetailModal({
             onChange={(e) => setNote(e.target.value)}
             placeholder="Add a personal note..."
             rows={2}
-            className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/25 resize-none transition-colors"
+            className="w-full bg-zinc-900 border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder-zinc-500 outline-none focus:border-mint-line resize-none transition-colors"
           />
         </div>
 
         {/* Category selector */}
-        <div className="mx-5 mb-5 p-4 bg-zinc-800/60 border border-white/5 rounded-xl">
+        <div className="mx-5 mb-5 p-4 bg-zinc-800/60 border border-line rounded-xl">
           <label className="block text-xs font-medium text-zinc-400 mb-2">
             <DollarSign size={12} className="inline mr-1 -mt-0.5" />
             Category
@@ -275,7 +278,7 @@ export default function TransactionDetailModal({
               <select
                 value={selectedCategoryId}
                 onChange={(e) => setSelectedCategoryId(e.target.value)}
-                className="flex-1 bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-white/25 transition-colors appearance-none cursor-pointer"
+                className="flex-1 bg-zinc-900 border border-line-strong rounded-lg px-3 py-2 text-sm text-ink outline-none focus:border-mint-line transition-colors appearance-none cursor-pointer"
               >
                 {categories.map((cat) => (
                   <option key={cat.categoryId} value={cat.categoryId}>
@@ -288,7 +291,7 @@ export default function TransactionDetailModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-white/8">
+        <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-line">
           {/* Delete */}
           {confirmDelete ? (
             <div className="flex items-center gap-2">
@@ -296,12 +299,12 @@ export default function TransactionDetailModal({
               <button
                 onClick={handleDelete}
                 disabled={deleting}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-500 text-white hover:bg-rose-400 disabled:opacity-50 transition-colors flex items-center gap-1"
+                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#f87171] text-[#1f0707] font-semibold hover:bg-[#fca5a5] disabled:opacity-50 transition-colors flex items-center gap-1"
               >
                 {deleting ? <Loader2 size={12} className="animate-spin" /> : null}
                 Yes, delete
               </button>
-              <button onClick={() => setConfirmDelete(false)} className="px-3 py-1.5 text-xs text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors">
+              <button onClick={() => setConfirmDelete(false)} className="px-3 py-1.5 text-xs text-zinc-400 hover:text-ink rounded-lg hover:bg-zinc-800 transition-colors">
                 Cancel
               </button>
             </div>
@@ -317,14 +320,14 @@ export default function TransactionDetailModal({
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-sm text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors"
+              className="px-4 py-2 text-sm text-zinc-400 hover:text-ink rounded-lg hover:bg-zinc-800 transition-colors"
             >
               Cancel
             </button>
             <button
               onClick={handleSave}
               disabled={!hasChanged || saving}
-              className="px-4 py-2 text-sm font-medium rounded-lg bg-white text-zinc-900 hover:bg-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+              className="px-4 py-2 text-sm font-medium rounded-lg bg-mint text-mint-ink hover:bg-mint-strong disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
             >
               {saving && <Loader2 size={14} className="animate-spin" />}
               Save

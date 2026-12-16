@@ -140,16 +140,16 @@ export default function SignupForm() {
   if (step === "otp") {
     const isLocked = lockSecondsLeft > 0;
     return (
-      <form className="py-4" onSubmit={handleVerifyOtp}>
-        <h2 className="text-lg font-semibold text-zinc-900 mb-1">Check your email</h2>
-        <p className="text-sm text-zinc-500 mb-4">
-          We sent a 6-digit code to <span className="font-medium text-zinc-700">{email}</span>
+      <form className="flex flex-col" onSubmit={handleVerifyOtp}>
+        <h1 className="mb-1 font-display text-2xl font-semibold">Check your email</h1>
+        <p className="mb-6 text-ink-2">
+          We sent a 6-digit code to <span className="font-medium text-ink">{email}</span>
         </p>
 
         <FieldGroup className="mb-4">
           <Field>
             <FieldLabel>Verification code</FieldLabel>
-            <Input
+            <Input className="h-11 rounded-xl bg-rail px-3.5"
               placeholder="000000"
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -161,18 +161,18 @@ export default function SignupForm() {
         </FieldGroup>
 
         {isLocked && (
-          <p className="text-sm text-amber-600 mb-3">
+          <p className="text-sm text-warn mb-3">
             Account locked. Try again in <span className="font-mono font-medium">{fmt(lockSecondsLeft)}</span>
           </p>
         )}
 
         {!isLocked && attemptsLeft !== null && attemptsLeft > 0 && (
-          <p className="text-sm text-amber-600 mb-3">{attemptsLeft} attempt{attemptsLeft !== 1 ? "s" : ""} remaining</p>
+          <p className="text-sm text-warn mb-3">{attemptsLeft} attempt{attemptsLeft !== 1 ? "s" : ""} remaining</p>
         )}
 
-        {error && !isLocked && <p className="text-sm text-red-500 mb-3">{error}</p>}
+        {error && !isLocked && <p className="text-sm text-danger mb-3">{error}</p>}
 
-        <Button className="w-full mb-3" type="submit" disabled={loading || isLocked || otp.length !== 6}>
+        <Button className="w-full mb-3 h-12 rounded-xl text-[15px] font-semibold" type="submit" disabled={loading || isLocked || otp.length !== 6}>
           {loading ? "Verifying..." : "Verify"}
         </Button>
 
@@ -181,7 +181,7 @@ export default function SignupForm() {
             type="button"
             onClick={handleResend}
             disabled={resendSecondsLeft > 0 || loading}
-            className="text-zinc-600 hover:text-zinc-900 disabled:text-zinc-400 disabled:cursor-not-allowed transition-colors"
+            className="text-ink-2 hover:text-ink disabled:text-ink-3 disabled:cursor-not-allowed transition-colors"
           >
             {resendSecondsLeft > 0
               ? `Resend in ${resendSecondsLeft}s`
@@ -190,7 +190,7 @@ export default function SignupForm() {
           <button
             type="button"
             onClick={() => { setStep("details"); setError(""); }}
-            className="text-zinc-500 hover:text-zinc-700 transition-colors"
+            className="text-ink-3 hover:text-ink transition-colors"
           >
             Change email
           </button>
@@ -200,46 +200,46 @@ export default function SignupForm() {
   }
 
   return (
-    <form className="py-4" onSubmit={handleSendOtp}>
-      <h2 className="text-lg font-semibold text-zinc-900 mb-4">Create account</h2>
+    <form className="flex flex-col" onSubmit={handleSendOtp}>
+      <h1 className="mb-6 font-display text-2xl font-semibold">Create account</h1>
 
       <FieldGroup>
         <Field>
           <FieldLabel>Username</FieldLabel>
-          <Input placeholder="Username" value={username} onChange={(e) => setUsername(e.target.value)} />
+          <Input className="h-11 rounded-xl bg-rail px-3.5" placeholder="Username" value={username} onChange={(e) => setUsername(e.target.value)} />
         </Field>
       </FieldGroup>
 
       <FieldGroup className="my-4">
         <Field>
           <FieldLabel>Email</FieldLabel>
-          <Input type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input className="h-11 rounded-xl bg-rail px-3.5" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
       </FieldGroup>
 
       <FieldGroup className="my-4">
         <Field>
           <FieldLabel>Password</FieldLabel>
-          <Input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Input className="h-11 rounded-xl bg-rail px-3.5" type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
       </FieldGroup>
 
       <FieldGroup className="my-4">
         <Field>
           <FieldLabel>Confirm Password</FieldLabel>
-          <Input type="password" placeholder="Confirm password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          <Input className="h-11 rounded-xl bg-rail px-3.5" type="password" placeholder="Confirm password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </Field>
       </FieldGroup>
 
-      {error && <p className="text-sm text-red-500 mb-3">{error}</p>}
+      {error && <p className="text-sm text-danger mb-3">{error}</p>}
 
-      <Button className="w-full" type="submit" disabled={loading}>
+      <Button className="w-full h-12 rounded-xl text-[15px] font-semibold" type="submit" disabled={loading}>
         {loading ? "Sending code..." : "Continue"}
       </Button>
 
-      <p className="text-center text-sm text-zinc-500 mt-4">
+      <p className="text-center text-sm text-ink-3 mt-4">
         Already have an account?{" "}
-        <Link href="/auth/signin" className="text-zinc-900 font-medium hover:underline">
+        <Link href="/auth/signin" className="font-medium text-mint hover:underline">
           Sign in
         </Link>
       </p>

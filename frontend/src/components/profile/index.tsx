@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { ArrowLeft, Mail, Chrome, CheckCircle, Loader2, Lock, Eye, EyeOff, Coins } from "lucide-react";
+import { Mail, Chrome, CheckCircle, Loader2, Lock, Eye, EyeOff, Coins, X } from "lucide-react";
 import { useCurrency } from "@/src/contexts/currency-context";
-import Link from "next/link";
+import { SignOutSection, UpBankSection } from "./up-bank-section";
+import { useEscape } from "@/src/components/ui/use-escape";
 
 declare global {
   interface Window {
@@ -32,6 +33,7 @@ export default function ProfilePage() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [showLinkModal, setShowLinkModal] = useState(false);
+  const closeLinkModal = useCallback(() => setShowLinkModal(false), []);
 
   // Modal state
   const [step, setStep] = useState<ModalStep>("input");
@@ -212,30 +214,32 @@ export default function ProfilePage() {
     setShowLinkModal(true);
   };
 
+  useEscape(closeLinkModal);
+
   const showGoogle = !!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 size={20} className="animate-spin text-zinc-500" />
+      <div className="flex min-h-[60vh] items-center justify-center" role="status" aria-label="Loading profile">
+        <Loader2 size={20} className="animate-spin text-ink-3" />
       </div>
     );
   }
 
   return (
-    <main className="min-h-screen p-5 lg:p-8 max-w-lg mx-auto">
-      <div className="mb-6">
-        <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-white transition-colors">
-          <ArrowLeft size={14} />
-          Dashboard
-        </Link>
-      </div>
+    <main className="mx-auto flex max-w-[760px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-10">
+      <header className="flex flex-col gap-1">
+        <h1 className="font-display text-2xl font-semibold sm:text-[28px]">Profile</h1>
+        <p className="text-ink-3">Your account, bank connection and preferences</p>
+      </header>
 
-      <h1 className="text-xl font-semibold text-white mb-6">Profile</h1>
+      <UpBankSection />
 
-      <div className="bg-zinc-900 border border-white/8 rounded-2xl divide-y divide-white/5">
+      <section aria-labelledby="account-h" className="flex flex-col rounded-3xl border border-line bg-surface">
+        <h2 id="account-h" className="px-6 pt-6 pb-2 font-display text-lg font-semibold">Account</h2>
+        <div className="divide-y divide-line">
         {/* Username */}
-        <div className="px-5 py-4 flex items-center justify-between">
+        <div className="flex items-center justify-between px-6 py-4">
           <div>
             <p className="text-xs text-zinc-500 mb-0.5">Username</p>
             <p className="text-white text-sm font-medium">{user?.username}</p>
@@ -243,9 +247,9 @@ export default function ProfilePage() {
         </div>
 
         {/* Email */}
-        <div className="px-5 py-4 flex items-center justify-between">
+        <div className="flex items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center">
+            <div className="flex size-9 items-center justify-center rounded-xl bg-raised" aria-hidden="true">
               <Mail size={14} className="text-zinc-400" />
             </div>
             <div>
@@ -253,7 +257,7 @@ export default function ProfilePage() {
               {user?.email ? (
                 <p className="text-white text-sm flex items-center gap-1.5">
                   {user.email}
-                  <CheckCircle size={13} className="text-emerald-400" />
+                  <CheckCircle size={13} className="text-mint" aria-label="Verified" />
                 </p>
               ) : (
                 <p className="text-zinc-500 text-sm">Not linked</p>
@@ -263,7 +267,7 @@ export default function ProfilePage() {
           {!user?.email && (
             <button
               onClick={openModal}
-              className="text-xs text-zinc-400 hover:text-white border border-white/10 hover:border-white/20 rounded-lg px-3 py-1.5 transition-colors"
+              className="min-h-9 rounded-lg border border-line-strong px-3.5 text-sm hover:bg-hover"
             >
               Link
             </button>
@@ -271,9 +275,9 @@ export default function ProfilePage() {
         </div>
 
         {/* Google */}
-        <div className="px-5 py-4 flex items-center justify-between">
+        <div className="flex items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center">
+            <div className="flex size-9 items-center justify-center rounded-xl bg-raised" aria-hidden="true">
               <Chrome size={14} className="text-zinc-400" />
             </div>
             <div>
@@ -281,7 +285,7 @@ export default function ProfilePage() {
               {user?.googleId ? (
                 <p className="text-white text-sm flex items-center gap-1.5">
                   Connected
-                  <CheckCircle size={13} className="text-emerald-400" />
+                  <CheckCircle size={13} className="text-mint" aria-label="Verified" />
                 </p>
               ) : (
                 <p className="text-zinc-500 text-sm">Not linked</p>
@@ -291,63 +295,66 @@ export default function ProfilePage() {
           {!user?.googleId && (
             <button
               onClick={openModal}
-              className="text-xs text-zinc-400 hover:text-white border border-white/10 hover:border-white/20 rounded-lg px-3 py-1.5 transition-colors"
+              className="min-h-9 rounded-lg border border-line-strong px-3.5 text-sm hover:bg-hover"
             >
               Link
             </button>
           )}
         </div>
-      </div>
+        </div>
+      </section>
 
       {/* Display Currency */}
-      <h2 className="text-base font-semibold text-white mt-8 mb-4 flex items-center gap-2">
-        <Coins size={16} className="text-zinc-400" />
-        Display Currency
-      </h2>
-      <div className="bg-zinc-900 border border-white/8 rounded-2xl px-5 py-4 flex items-center justify-between">
-        <div>
-          <p className="text-sm text-white font-medium">
+      <section aria-labelledby="currency-h" className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-6">
+        <h2 id="currency-h" className="sr-only">Display currency</h2>
+        <div className="flex items-center gap-3">
+          <Coins size={18} className="text-ink-3" aria-hidden="true" />
+          <div>
+          <p className="font-medium">
             {preferredCurrency === "IDR" ? "Indonesian Rupiah (IDR)" : "Australian Dollar (AUD)"}
           </p>
-          <p className="text-xs text-zinc-500 mt-0.5">1 AUD = 11,000 IDR</p>
+          <p className="mt-0.5 text-[13px] text-ink-3">Display currency · 1 AUD = 11,000 IDR</p>
+          </div>
         </div>
-        <div className="flex rounded-lg overflow-hidden border border-white/10">
+        <div role="group" aria-label="Display currency" className="flex gap-1 rounded-xl border border-line p-1">
           <button
             onClick={() => setCurrency("AUD")}
-            className={`px-4 py-1.5 text-xs font-medium transition-colors ${preferredCurrency === "AUD" ? "bg-zinc-600 text-white" : "bg-zinc-800 text-zinc-500 hover:text-zinc-300"}`}
+            aria-pressed={preferredCurrency === "AUD"}
+            className={`min-h-9 rounded-lg px-4 text-sm font-medium transition-colors ${preferredCurrency === "AUD" ? "bg-[#1e2633] text-ink" : "text-ink-3 hover:text-ink"}`}
           >
             AUD
           </button>
           <button
             onClick={() => setCurrency("IDR")}
-            className={`px-4 py-1.5 text-xs font-medium transition-colors ${preferredCurrency === "IDR" ? "bg-zinc-600 text-white" : "bg-zinc-800 text-zinc-500 hover:text-zinc-300"}`}
+            aria-pressed={preferredCurrency === "IDR"}
+            className={`min-h-9 rounded-lg px-4 text-sm font-medium transition-colors ${preferredCurrency === "IDR" ? "bg-[#1e2633] text-ink" : "text-ink-3 hover:text-ink"}`}
           >
             IDR
           </button>
         </div>
-      </div>
+      </section>
 
       {/* Change Password */}
-      <h2 className="text-base font-semibold text-white mt-8 mb-4 flex items-center gap-2">
-        <Lock size={16} className="text-zinc-400" />
-        Change Password
-      </h2>
-
-      <div className="bg-zinc-900 border border-white/8 rounded-2xl p-5 space-y-4">
+      <section aria-labelledby="pw-h" className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-6">
+        <h2 id="pw-h" className="flex items-center gap-2 font-display text-lg font-semibold">
+          <Lock size={16} className="text-ink-3" aria-hidden="true" />
+          Change password
+        </h2>
         <div className="space-y-1.5">
-          <label className="text-xs text-zinc-400">Current password</label>
+          <label className="text-[13px] text-ink-3">Current password</label>
           <div className="relative">
             <input
               type={showCurrentPw ? "text" : "password"}
               value={currentPassword}
               onChange={(e) => { setCurrentPassword(e.target.value); setPwError(""); setPwSuccess(""); }}
               placeholder="Enter current password"
-              className="w-full bg-zinc-800 border border-white/10 rounded-lg px-3 py-2 pr-10 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/25"
+              className="min-h-11 w-full rounded-xl border border-line-strong bg-rail px-3.5 pr-11 text-ink outline-none placeholder:text-ink-3 focus:border-mint-line"
             />
             <button
               type="button"
               onClick={() => setShowCurrentPw(!showCurrentPw)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
+              aria-label="Show or hide password"
+              className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center text-ink-3 hover:text-ink"
             >
               {showCurrentPw ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
@@ -355,19 +362,20 @@ export default function ProfilePage() {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs text-zinc-400">New password</label>
+          <label className="text-[13px] text-ink-3">New password</label>
           <div className="relative">
             <input
               type={showNewPw ? "text" : "password"}
               value={newPassword}
               onChange={(e) => { setNewPassword(e.target.value); setPwError(""); setPwSuccess(""); }}
               placeholder="Enter new password"
-              className="w-full bg-zinc-800 border border-white/10 rounded-lg px-3 py-2 pr-10 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/25"
+              className="min-h-11 w-full rounded-xl border border-line-strong bg-rail px-3.5 pr-11 text-ink outline-none placeholder:text-ink-3 focus:border-mint-line"
             />
             <button
               type="button"
               onClick={() => setShowNewPw(!showNewPw)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
+              aria-label="Show or hide password"
+              className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center text-ink-3 hover:text-ink"
             >
               {showNewPw ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
@@ -375,7 +383,7 @@ export default function ProfilePage() {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs text-zinc-400">Confirm new password</label>
+          <label className="text-[13px] text-ink-3">Confirm new password</label>
           <div className="relative">
             <input
               type={showConfirmPw ? "text" : "password"}
@@ -383,47 +391,58 @@ export default function ProfilePage() {
               onChange={(e) => { setConfirmPassword(e.target.value); setPwError(""); setPwSuccess(""); }}
               onKeyDown={(e) => { if (e.key === "Enter") handleChangePassword(); }}
               placeholder="Re-enter new password"
-              className="w-full bg-zinc-800 border border-white/10 rounded-lg px-3 py-2 pr-10 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/25"
+              className="min-h-11 w-full rounded-xl border border-line-strong bg-rail px-3.5 pr-11 text-ink outline-none placeholder:text-ink-3 focus:border-mint-line"
             />
             <button
               type="button"
               onClick={() => setShowConfirmPw(!showConfirmPw)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
+              aria-label="Show or hide password"
+              className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center text-ink-3 hover:text-ink"
             >
               {showConfirmPw ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
           </div>
         </div>
 
-        {pwError && <p className="text-xs text-rose-400">{pwError}</p>}
-        {pwSuccess && <p className="text-xs text-emerald-400">{pwSuccess}</p>}
+        {pwError && <p role="alert" className="text-sm text-danger">{pwError}</p>}
+        {pwSuccess && <p role="status" className="text-sm text-mint">{pwSuccess}</p>}
 
         <button
           onClick={handleChangePassword}
           disabled={!currentPassword || !newPassword || !confirmPassword || pwSubmitting}
-          className="w-full py-2 rounded-lg bg-white text-zinc-900 text-sm font-medium hover:bg-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+          className="min-h-12 w-full rounded-xl bg-mint font-semibold text-mint-ink hover:bg-mint-strong disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
         >
           {pwSubmitting && <Loader2 size={14} className="animate-spin" />}
           Update password
         </button>
-      </div>
+      </section>
+
+      <SignOutSection />
 
       {/* Link modal */}
       {showLinkModal && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
           onClick={() => setShowLinkModal(false)}
         >
           <div
-            className="bg-zinc-950 border border-white/10 rounded-2xl w-full max-w-sm p-6 space-y-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Link account"
+            className="w-full max-w-sm space-y-4 rounded-3xl border border-line-strong bg-surface p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-white font-semibold">Link account</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-semibold">Link account</h2>
+              <button type="button" onClick={closeLinkModal} aria-label="Close" className="flex size-9 items-center justify-center rounded-lg text-ink-3 hover:bg-hover hover:text-ink">
+                <X size={16} />
+              </button>
+            </div>
 
             {step === "input" ? (
               <>
                 <div className="space-y-2">
-                  <label className="text-xs text-zinc-400">Email address</label>
+                  <label className="text-[13px] text-ink-3">Email address</label>
                   <input
                     type="email"
                     value={email}
@@ -439,7 +458,7 @@ export default function ProfilePage() {
                 <button
                   onClick={handleSendOtp}
                   disabled={!email.trim() || submitting}
-                  className="w-full py-2 rounded-lg bg-white text-zinc-900 text-sm font-medium hover:bg-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+                  className="min-h-12 w-full rounded-xl bg-mint font-semibold text-mint-ink hover:bg-mint-strong disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
                 >
                   {submitting && <Loader2 size={14} className="animate-spin" />}
                   Send verification code
@@ -472,7 +491,7 @@ export default function ProfilePage() {
                   <button
                     onClick={handleVerifyOtp}
                     disabled={otp.length !== 6 || submitting}
-                    className="flex-1 py-2 rounded-lg bg-white text-zinc-900 text-sm font-medium hover:bg-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+                    className="flex-1 py-2 rounded-lg bg-mint text-mint-ink text-sm font-medium hover:bg-mint-strong disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
                   >
                     {submitting && <Loader2 size={14} className="animate-spin" />}
                     Verify

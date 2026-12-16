@@ -67,25 +67,25 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <main className="flex justify-center items-center h-screen w-screen overflow-hidden">
-      <div className="bg-white p-5 rounded-md w-full max-w-sm">
+    <div>
+      <div>
         {done ? (
           <div className="py-4 text-center space-y-4">
-            <p className="text-zinc-900 font-semibold">Password reset!</p>
-            <p className="text-sm text-zinc-500">You can now sign in with your new password.</p>
+            <p className="text-ink font-semibold">Password reset!</p>
+            <p className="text-sm text-ink-3">You can now sign in with your new password.</p>
             <Link href="/auth/signin" className="block w-full">
-              <Button className="w-full">Sign in</Button>
+              <Button className="w-full h-12 rounded-xl text-[15px] font-semibold">Sign in</Button>
             </Link>
           </div>
         ) : step === "email" ? (
-          <form className="py-4" onSubmit={handleSendCode}>
-            <h2 className="text-lg font-semibold text-zinc-900 mb-1">Forgot password</h2>
-            <p className="text-sm text-zinc-500 mb-4">Enter your linked email and we will send you a reset code.</p>
+          <form className="flex flex-col" onSubmit={handleSendCode}>
+            <h1 className="mb-1 font-display text-2xl font-semibold">Forgot password</h1>
+            <p className="mb-6 text-ink-2">Enter your linked email and we will send you a reset code.</p>
 
             <FieldGroup>
               <Field>
                 <FieldLabel>Email</FieldLabel>
-                <Input
+                <Input className="h-11 rounded-xl bg-rail px-3.5"
                   type="email"
                   placeholder="you@example.com"
                   value={email}
@@ -94,27 +94,27 @@ export default function ForgotPasswordPage() {
               </Field>
             </FieldGroup>
 
-            {error && <p className="text-sm text-red-500 mt-3">{error}</p>}
+            {error && <p className="text-sm text-danger mt-3">{error}</p>}
 
-            <Button className="w-full mt-5" type="submit" disabled={loading}>
+            <Button className="w-full mt-5 h-12 rounded-xl text-[15px] font-semibold" type="submit" disabled={loading}>
               {loading ? "Sending..." : "Send code"}
             </Button>
 
-            <p className="text-center text-sm text-zinc-500 mt-4">
-              <Link href="/auth/signin" className="text-zinc-900 font-medium hover:underline">
+            <p className="text-center text-sm text-ink-3 mt-4">
+              <Link href="/auth/signin" className="font-medium text-mint hover:underline">
                 Back to sign in
               </Link>
             </p>
           </form>
         ) : (
-          <form className="py-4" onSubmit={handleReset}>
-            <h2 className="text-lg font-semibold text-zinc-900 mb-1">Reset password</h2>
-            <p className="text-sm text-zinc-500 mb-4">Enter the code sent to {email}.</p>
+          <form className="flex flex-col" onSubmit={handleReset}>
+            <h1 className="mb-1 font-display text-2xl font-semibold">Reset password</h1>
+            <p className="mb-6 text-ink-2">Enter the code sent to {email}.</p>
 
             <FieldGroup>
               <Field>
                 <FieldLabel>Code</FieldLabel>
-                <Input
+                <Input className="h-11 rounded-xl bg-rail px-3.5"
                   placeholder="6-digit code"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value)}
@@ -125,7 +125,7 @@ export default function ForgotPasswordPage() {
             <FieldGroup className="my-4">
               <Field>
                 <FieldLabel>New password</FieldLabel>
-                <Input
+                <Input className="h-11 rounded-xl bg-rail px-3.5"
                   type="password"
                   placeholder="New password"
                   value={newPassword}
@@ -137,7 +137,7 @@ export default function ForgotPasswordPage() {
             <FieldGroup className="my-4">
               <Field>
                 <FieldLabel>Confirm password</FieldLabel>
-                <Input
+                <Input className="h-11 rounded-xl bg-rail px-3.5"
                   type="password"
                   placeholder="Confirm password"
                   value={confirm}
@@ -146,20 +146,20 @@ export default function ForgotPasswordPage() {
               </Field>
             </FieldGroup>
 
-            {error && <p className="text-sm text-red-500 mb-3">{error}</p>}
+            {error && <p className="text-sm text-danger mb-3">{error}</p>}
 
-            <Button className="w-full" type="submit" disabled={loading}>
+            <Button className="w-full h-12 rounded-xl text-[15px] font-semibold" type="submit" disabled={loading}>
               {loading ? "Resetting..." : "Reset password"}
             </Button>
 
-            <p className="text-center text-sm text-zinc-500 mt-4">
-              <button type="button" onClick={() => { setStep("email"); setError(""); }} className="text-zinc-900 font-medium hover:underline">
+            <p className="text-center text-sm text-ink-3 mt-4">
+              <button type="button" onClick={() => { setStep("email"); setError(""); }} className="font-medium text-mint hover:underline">
                 Use a different email
               </button>
             </p>
           </form>
         )}
       </div>
-    </main>
+    </div>
   );
 }

@@ -1,9 +1,5 @@
-import Signin from "../../../components/auth/signin"
+import SigninForm from "@/src/components/auth/signin/signin-form";
 
-export default function SigninPage(){
-    return(
-        <main className="flex justify-center items-center h-screen w-screen overflow-hidden">
-            <Signin />
-        </main>
-    );
-};
+export default function SigninPage() {
+  return <SigninForm />;
+}

@@ -1,34 +1,47 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, Check, X, Loader2 } from "lucide-react";
+import { Check, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCurrency } from "@/src/contexts/currency-context";
-import { toDisplayValue, fmtCurrency } from "@/src/lib/currency";
+import { fmt as fmtLib } from "@/src/lib/currency";
 
 interface Goal {
   _id: string;
   name: string;
-  targetAmount: number;
-  currentAmount: number;
+  targetAmount: number; // cents
+  currentAmount: number; // cents
   color: string;
   deadline?: string;
 }
 
-const COLORS = ["#10b981", "#3b82f6", "#f59e0b", "#ec4899", "#8b5cf6", "#f97316", "#06b6d4", "#ef4444"];
+const COLORS = ["#5eead4", "#60a5fa", "#a78bfa", "#f472b6", "#facc15", "#34d399", "#fb923c", "#94a3b8"];
+const R = 36;
+const C = 2 * Math.PI * R;
+
+const fieldCls =
+  "min-h-11 w-full rounded-xl border border-line-strong bg-rail px-3.5 text-ink outline-none placeholder:text-ink-3 focus:border-mint-line";
+
+function monthsUntil(deadline: string) {
+  const now = new Date();
+  const d = new Date(deadline);
+  return (d.getFullYear() - now.getFullYear()) * 12 + (d.getMonth() - now.getMonth()) + (d.getDate() >= now.getDate() ? 0 : -1);
+}
 
 function GoalForm({
   initial,
   onSave,
   onCancel,
+  title,
 }: {
   initial?: Partial<Goal>;
   onSave: (data: Omit<Goal, "_id">) => Promise<void>;
   onCancel: () => void;
+  title: string;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [target, setTarget] = useState(initial?.targetAmount ? String(initial.targetAmount / 100) : "");
   const [current, setCurrent] = useState(initial?.currentAmount ? String(initial.currentAmount / 100) : "");
-  const [color, setColor] = useState(initial?.color ?? "#10b981");
+  const [color, setColor] = useState(initial?.color ?? COLORS[0]);
   const [deadline, setDeadline] = useState(initial?.deadline ? initial.deadline.slice(0, 10) : "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -38,95 +51,208 @@ function GoalForm({
     setError("");
     const targetCents = Math.round(parseFloat(target) * 100);
     const currentCents = Math.round(parseFloat(current || "0") * 100);
-    if (!name.trim()) { setError("Name is required"); return; }
-    if (isNaN(targetCents) || targetCents <= 0) { setError("Enter a valid target amount"); return; }
+    if (!name.trim()) return setError("Give the goal a name.");
+    if (isNaN(targetCents) || targetCents <= 0) return setError("Enter a target amount above zero.");
     setSaving(true);
     try {
-      await onSave({
-        name: name.trim(),
-        targetAmount: targetCents,
-        currentAmount: currentCents,
-        color,
-        deadline: deadline || undefined,
-      });
+      await onSave({ name: name.trim(), targetAmount: targetCents, currentAmount: currentCents, color, deadline: deadline || undefined });
     } catch {
-      setError("Failed to save. Try again.");
+      setError("Couldn't save. Try again.");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-zinc-800/60 border border-white/8 rounded-xl p-4 space-y-3">
-      <div className="flex flex-col sm:flex-row gap-2">
-        <input
-          className="flex-1 bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/25"
-          placeholder="Goal name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <div className="flex gap-1.5 flex-wrap">
+    <form onSubmit={handleSubmit} aria-label={title} className="flex flex-col gap-4 rounded-3xl border border-line-strong bg-surface p-6">
+      <h2 className="font-display text-lg font-semibold">{title}</h2>
+      <div className="flex flex-wrap gap-3">
+        <label className="flex min-w-[200px] flex-[2_1_200px] flex-col gap-1.5 text-[13px] text-ink-3">
+          Goal name
+          <input className={fieldCls} placeholder="e.g. Japan trip" value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="flex flex-[1_1_140px] flex-col gap-1.5 text-[13px] text-ink-3">
+          Target amount ($)
+          <input className={`${fieldCls} num`} inputMode="decimal" placeholder="4000" value={target} onChange={(e) => setTarget(e.target.value)} />
+        </label>
+        <label className="flex flex-[1_1_140px] flex-col gap-1.5 text-[13px] text-ink-3">
+          Saved so far ($)
+          <input className={`${fieldCls} num`} inputMode="decimal" placeholder="0" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        </label>
+        <label className="flex flex-[1_1_160px] flex-col gap-1.5 text-[13px] text-ink-3">
+          Deadline (optional)
+          <input className={fieldCls} type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+        </label>
+      </div>
+      <fieldset>
+        <legend className="mb-2 text-[13px] text-ink-3">Colour</legend>
+        <div className="flex flex-wrap gap-2">
           {COLORS.map((c) => (
             <button
               key={c}
               type="button"
+              aria-label={`Colour ${c}`}
+              aria-pressed={color === c}
               onClick={() => setColor(c)}
-              className="w-7 h-7 rounded-full border-2 transition-all shrink-0"
-              style={{ backgroundColor: c, borderColor: color === c ? "white" : "transparent" }}
+              className={`size-9 rounded-xl border-2 ${color === c ? "border-ink" : "border-transparent"}`}
+              style={{ backgroundColor: c }}
             />
           ))}
         </div>
-      </div>
-      <div className="flex flex-col sm:flex-row gap-2">
-        <input
-          className="flex-1 bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/25"
-          placeholder="Target amount ($)"
-          type="number"
-          min="0"
-          step="0.01"
-          value={target}
-          onChange={(e) => setTarget(e.target.value)}
-        />
-        <input
-          className="flex-1 bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/25"
-          placeholder="Saved so far ($)"
-          type="number"
-          min="0"
-          step="0.01"
-          value={current}
-          onChange={(e) => setCurrent(e.target.value)}
-        />
-        <input
-          className="flex-1 bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/25"
-          placeholder="Deadline (optional)"
-          type="date"
-          value={deadline}
-          onChange={(e) => setDeadline(e.target.value)}
-        />
-      </div>
-      {error && <p className="text-xs text-red-400">{error}</p>}
-      <div className="flex gap-2 justify-end">
-        <button type="button" onClick={onCancel} className="px-3 py-1.5 text-xs text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-700 transition-colors">
+      </fieldset>
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      <div className="flex justify-end gap-2.5">
+        <button type="button" onClick={onCancel} className="min-h-11 rounded-xl border border-line-strong px-4 hover:bg-hover">
           Cancel
         </button>
-        <button type="submit" disabled={saving} className="px-3 py-1.5 text-xs font-medium bg-white text-zinc-900 rounded-lg hover:bg-zinc-200 disabled:opacity-50 flex items-center gap-1.5 transition-colors">
-          {saving && <Loader2 size={12} className="animate-spin" />}
-          Save
+        <button
+          type="submit"
+          disabled={saving}
+          className="flex min-h-11 items-center gap-2 rounded-xl bg-mint px-5 font-semibold text-mint-ink hover:bg-mint-strong disabled:opacity-60"
+        >
+          {saving && <Loader2 size={14} className="animate-spin" />}
+          Save goal
         </button>
       </div>
     </form>
   );
 }
 
-export default function SavingsGoals() {
+function GoalCard({
+  goal,
+  f,
+  onEdit,
+  onDelete,
+  onAdd,
+}: {
+  goal: Goal;
+  f: (cents: number) => string;
+  onEdit: () => void;
+  onDelete: () => Promise<void>;
+  onAdd: (cents: number) => Promise<void>;
+}) {
+  const [amount, setAmount] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const p = goal.targetAmount > 0 ? Math.min(goal.currentAmount / goal.targetAmount, 1) : 0;
+  const done = goal.currentAmount >= goal.targetAmount;
+  const left = Math.max(0, goal.targetAmount - goal.currentAmount);
+
+  let hint = "";
+  if (done) hint = "Goal reached — nice work.";
+  else if (goal.deadline) {
+    const months = monthsUntil(goal.deadline);
+    const when = new Date(goal.deadline).toLocaleDateString("en-AU", { month: "long", year: "numeric" });
+    hint = months > 0 ? `Save about ${f(Math.ceil(left / months))} a month to get there by ${when}.` : `Deadline reached · ${f(left)} to go.`;
+  } else hint = `${f(left)} to go. Add a deadline to get a monthly amount.`;
+
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cents = Math.round(parseFloat(amount) * 100);
+    if (isNaN(cents) || cents === 0) return;
+    setBusy(true);
+    await onAdd(cents).catch(() => {});
+    setBusy(false);
+    setAmount("");
+  };
+
+  return (
+    <article className="flex flex-[1_1_300px] flex-col gap-4 rounded-3xl border border-line bg-surface p-6">
+      <div className="flex items-center gap-4">
+        <svg width="88" height="88" viewBox="0 0 88 88" role="img" aria-label={`${goal.name}: ${Math.round(p * 100)}% saved`} className="shrink-0">
+          <circle cx="44" cy="44" r={R} fill="none" stroke="var(--color-line)" strokeWidth="8" />
+          <circle
+            cx="44"
+            cy="44"
+            r={R}
+            fill="none"
+            stroke={goal.color || "var(--color-mint)"}
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeDasharray={C}
+            strokeDashoffset={C * (1 - p)}
+            transform="rotate(-90 44 44)"
+            className="transition-[stroke-dashoffset] duration-700"
+          />
+          <text x="44" y="49" textAnchor="middle" className="fill-ink font-mono text-base font-semibold">
+            {Math.round(p * 100)}%
+          </text>
+        </svg>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
+            <span className="truncate">{goal.name}</span>
+            {done && (
+              <span className="flex items-center gap-1 rounded-full bg-mint-wash px-2 py-0.5 font-sans text-xs text-mint">
+                <Check size={11} /> Done
+              </span>
+            )}
+          </h2>
+          <p className="num">
+            {f(goal.currentAmount)} <span className="text-ink-3">/ {f(goal.targetAmount)}</span>
+          </p>
+          <p className="text-[13px] text-ink-3">
+            {goal.deadline
+              ? `Due ${new Date(goal.deadline).toLocaleDateString("en-AU", { month: "long", year: "numeric" })}`
+              : "No deadline"}
+          </p>
+        </div>
+      </div>
+      <p className="rounded-xl bg-rail px-3.5 py-3 text-[13px] text-ink-2">{hint}</p>
+      <form onSubmit={add} className="flex gap-2">
+        <label className="flex min-h-11 flex-1 items-center rounded-xl border border-line-strong bg-rail px-3 text-ink-3 focus-within:border-mint-line">
+          <span aria-hidden="true">$</span>
+          <input
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="Amount"
+            aria-label={`Amount to add to ${goal.name}`}
+            className="num min-w-0 flex-1 bg-transparent pl-1 text-ink outline-none"
+          />
+        </label>
+        <button type="submit" disabled={busy || !amount} className="min-h-11 rounded-xl border border-line-strong px-3.5 hover:bg-hover disabled:opacity-50">
+          {busy ? "Adding…" : "Add money"}
+        </button>
+      </form>
+      <div className="flex gap-2 text-sm">
+        <button type="button" onClick={onEdit} className="flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-ink-2 hover:bg-hover hover:text-ink">
+          <Pencil size={14} aria-hidden="true" /> Edit
+        </button>
+        {confirmDelete ? (
+          <span className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onDelete()}
+              className="min-h-9 rounded-lg bg-[#f87171] px-3 font-semibold text-[#1f0707]"
+            >
+              Delete goal
+            </button>
+            <button type="button" onClick={() => setConfirmDelete(false)} className="min-h-9 rounded-lg px-2.5 text-ink-2 hover:bg-hover">
+              Keep
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmDelete(true)}
+            className="flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-ink-2 hover:bg-hover hover:text-danger"
+          >
+            <Trash2 size={14} aria-hidden="true" /> Delete
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export default function SavingsGoals({ initialNew = false }: { initialNew?: boolean }) {
   const { preferredCurrency } = useCurrency();
-  const fmt = (cents: number) => fmtCurrency(toDisplayValue(cents, "AUD", preferredCurrency), preferredCurrency);
+  const f = (cents: number) => fmtLib(cents, "AUD", preferredCurrency);
 
   const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showAdd, setShowAdd] = useState(false);
+  const [showAdd, setShowAdd] = useState(initialNew);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/savings-goals")
@@ -148,7 +274,7 @@ export default function SavingsGoals() {
     setShowAdd(false);
   };
 
-  const handleUpdate = async (id: string, data: Omit<Goal, "_id">) => {
+  const handleUpdate = async (id: string, data: Partial<Omit<Goal, "_id">>) => {
     const res = await fetch(`/api/savings-goals/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -161,112 +287,95 @@ export default function SavingsGoals() {
   };
 
   const handleDelete = async (id: string) => {
-    setDeletingId(id);
-    try {
-      await fetch(`/api/savings-goals/${id}`, { method: "DELETE" });
-      setGoals((prev) => prev.filter((g) => g._id !== id));
-    } finally {
-      setDeletingId(null);
-    }
+    await fetch(`/api/savings-goals/${id}`, { method: "DELETE" });
+    setGoals((prev) => prev.filter((g) => g._id !== id));
   };
 
+  const saved = goals.reduce((s, g) => s + g.currentAmount, 0);
+  const target = goals.reduce((s, g) => s + g.targetAmount, 0);
+  const editing = goals.find((g) => g._id === editingId);
+
   return (
-    <div className="bg-zinc-900 border border-white/8 rounded-2xl p-5">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h2 className="text-sm font-semibold text-white">Savings Goals</h2>
-          <p className="text-xs text-zinc-500 mt-0.5">Track progress toward your targets</p>
+    <main className="mx-auto flex max-w-[1400px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-10">
+      <header className="flex flex-wrap items-center gap-3">
+        <div className="mr-auto flex flex-col gap-1">
+          <h1 className="font-display text-2xl font-semibold sm:text-[28px]">Savings goals</h1>
+          <p className="text-ink-3">Track progress toward your targets</p>
         </div>
         <button
-          onClick={() => { setShowAdd(true); setEditingId(null); }}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-300 border border-white/10 rounded-lg hover:bg-zinc-800 transition-colors"
+          type="button"
+          aria-expanded={showAdd}
+          onClick={() => {
+            setShowAdd((v) => !v);
+            setEditingId(null);
+          }}
+          className="flex min-h-11 items-center gap-2 rounded-xl bg-mint px-4 font-semibold text-mint-ink hover:bg-mint-strong"
         >
-          <Plus size={13} /> Add goal
+          <Plus size={16} strokeWidth={2.4} aria-hidden="true" /> New goal
         </button>
-      </div>
+      </header>
 
-      {showAdd && (
-        <div className="mb-3">
-          <GoalForm onSave={handleCreate} onCancel={() => setShowAdd(false)} />
-        </div>
+      {goals.length > 0 && (
+        <section aria-label="Savings overview" className="flex flex-col gap-1.5 self-start rounded-2xl border border-line bg-surface px-5 py-4">
+          <span className="text-xs text-ink-3">Saved across all goals</span>
+          <span className="num text-2xl font-semibold sm:text-[28px]">{f(saved)}</span>
+          <span className="text-[13px] text-ink-2">
+            of {f(target)} · {target > 0 ? Math.round((saved / target) * 100) : 0}%
+          </span>
+        </section>
+      )}
+
+      {showAdd && <GoalForm title="New goal" onSave={handleCreate} onCancel={() => setShowAdd(false)} />}
+      {editing && (
+        <GoalForm
+          key={editing._id}
+          title={`Edit ${editing.name}`}
+          initial={editing}
+          onSave={(data) => handleUpdate(editing._id, data)}
+          onCancel={() => setEditingId(null)}
+        />
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-8 text-zinc-500 text-sm">
-          <Loader2 size={16} className="animate-spin mr-2" /> Loading...
+        <div className="flex flex-wrap gap-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-72 flex-[1_1_300px] animate-pulse rounded-3xl bg-surface" />
+          ))}
         </div>
       ) : goals.length === 0 && !showAdd ? (
-        <p className="text-center text-zinc-500 text-sm py-8">No goals yet. Add one to get started.</p>
-      ) : (
-        <div className="space-y-3">
-          {goals.map((goal) => {
-            const pct = goal.targetAmount > 0 ? Math.min((goal.currentAmount / goal.targetAmount) * 100, 100) : 0;
-            const done = goal.currentAmount >= goal.targetAmount;
-
-            if (editingId === goal._id) {
-              return (
-                <GoalForm
-                  key={goal._id}
-                  initial={goal}
-                  onSave={(data) => handleUpdate(goal._id, data)}
-                  onCancel={() => setEditingId(null)}
-                />
-              );
-            }
-
-            return (
-              <div key={goal._id} className="bg-zinc-800/40 border border-white/5 rounded-xl p-4">
-                <div className="flex items-start justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: goal.color }} />
-                    <span className="text-sm font-medium text-white">{goal.name}</span>
-                    {done && (
-                      <span className="flex items-center gap-1 text-xs text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full">
-                        <Check size={10} /> Done
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => { setEditingId(goal._id); setShowAdd(false); }}
-                      className="p-1.5 text-zinc-500 hover:text-white hover:bg-zinc-700 rounded-lg transition-colors"
-                    >
-                      <Pencil size={13} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(goal._id)}
-                      disabled={deletingId === goal._id}
-                      className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-700 rounded-lg transition-colors"
-                    >
-                      {deletingId === goal._id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="w-full h-2 bg-zinc-700 rounded-full overflow-hidden mb-2">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{ width: `${pct}%`, backgroundColor: goal.color }}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between text-xs text-zinc-500">
-                  <span>
-                    <span className="text-white font-medium">{fmt(goal.currentAmount)}</span>
-                    {" "}/{" "}{fmt(goal.targetAmount)}
-                  </span>
-                  <div className="flex items-center gap-3">
-                    {goal.deadline && (
-                      <span>by {new Date(goal.deadline).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span>
-                    )}
-                    <span className="tabular-nums">{Math.round(pct)}%</span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+        <div className="flex flex-col items-start gap-3 rounded-3xl border border-line bg-surface p-8">
+          <p className="font-display text-lg font-semibold">No goals yet</p>
+          <p className="text-ink-2">Add a goal — a trip, an emergency fund, a new laptop — and watch it fill up.</p>
+          <button type="button" onClick={() => setShowAdd(true)} className="min-h-11 rounded-xl bg-mint px-4 font-semibold text-mint-ink">
+            Add your first goal
+          </button>
         </div>
+      ) : (
+        <section aria-label="Your goals" className="flex flex-wrap gap-4">
+          {goals.map((goal) => (
+            <GoalCard
+              key={goal._id}
+              goal={goal}
+              f={f}
+              onEdit={() => {
+                setEditingId(goal._id);
+                setShowAdd(false);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              onDelete={() => handleDelete(goal._id)}
+              onAdd={(cents) =>
+                handleUpdate(goal._id, {
+                  name: goal.name,
+                  targetAmount: goal.targetAmount,
+                  color: goal.color,
+                  deadline: goal.deadline,
+                  currentAmount: Math.max(0, goal.currentAmount + cents),
+                })
+              }
+            />
+          ))}
+        </section>
       )}
-    </div>
+    </main>
   );
 }

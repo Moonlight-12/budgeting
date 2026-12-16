@@ -7,14 +7,14 @@ export default heroui({
     dark: {
       colors: {
         background: {
-          DEFAULT: "oklch(26.139% 0.00148 16.148)",
+          DEFAULT: "#0a0c10",
         },
         foreground: {
-          DEFAULT: "oklch(0.145 0 0)",
+          DEFAULT: "#e8ecf4",
         },
         primary: {
-          DEFAULT: "oklch(0.205 0 0)",
-          foreground: "oklch(0.985 0 0)",
+          DEFAULT: "#5eead4",
+          foreground: "#04211c",
         },
       },
     },

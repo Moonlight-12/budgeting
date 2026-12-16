@@ -3,7 +3,9 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import { Search, ChevronLeft, ChevronRight, Plus, X, Upload, CheckCircle, AlertCircle } from "lucide-react";
 import TransactionDetailModal from "./transaction-detail-modal";
+import { useEscape } from "@/src/components/ui/use-escape";
 import { useCurrency } from "@/src/contexts/currency-context";
+import { billingPeriodStart, todayStr } from "@/src/lib/period";
 import { fmt as fmtLib } from "@/src/lib/currency";
 
 interface Transaction {
@@ -46,11 +48,12 @@ interface Category {
 }
 
 function AddTransactionModal({ onClose, onAdded }: { onClose: () => void; onAdded: (txn: Transaction) => void }) {
+  useEscape(onClose);
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("IDR");
   const [isExpense, setIsExpense] = useState(true);
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(todayStr);
   const [categoryId, setCategoryId] = useState("other");
   const [categories, setCategories] = useState<Category[]>([]);
   const [saving, setSaving] = useState(false);
@@ -99,11 +102,11 @@ function AddTransactionModal({ onClose, onAdded }: { onClose: () => void; onAdde
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-zinc-950 border border-white/10 rounded-2xl w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/8">
-          <h2 className="text-white font-semibold text-sm">Add Transaction</h2>
-          <button onClick={onClose} className="p-1.5 text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="add-txn-h" className="h-full w-full max-w-[440px] overflow-y-auto border-l border-line-strong bg-surface animate-in slide-in-from-right duration-200" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-line px-6 py-5">
+          <h2 id="add-txn-h" className="font-display text-xl font-semibold">Add transaction</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-xl border border-line-strong text-ink hover:bg-hover">
             <X size={16} />
           </button>
         </div>
@@ -115,15 +118,15 @@ function AddTransactionModal({ onClose, onAdded }: { onClose: () => void; onAdde
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Grocery store"
-              className="w-full bg-zinc-800 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-white/25"
+              className="w-full bg-rail border border-line-strong rounded-xl px-3.5 min-h-11 text-sm text-ink outline-none focus:border-mint-line"
             />
           </div>
 
           <div>
             <label className="text-xs text-zinc-400 mb-1 block">Currency</label>
-            <div className="flex rounded-lg overflow-hidden border border-white/10">
-              <button type="button" onClick={() => setCurrency("IDR")} className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${isIDR ? "bg-zinc-600 text-white" : "bg-zinc-800 text-zinc-500 hover:text-zinc-300"}`}>IDR</button>
-              <button type="button" onClick={() => setCurrency("AUD")} className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${!isIDR ? "bg-zinc-600 text-white" : "bg-zinc-800 text-zinc-500 hover:text-zinc-300"}`}>AUD</button>
+            <div className="flex rounded-lg overflow-hidden border border-line-strong">
+              <button type="button" onClick={() => setCurrency("IDR")} className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${isIDR ? "bg-raised text-ink" : "bg-zinc-800 text-zinc-500 hover:text-zinc-300"}`}>IDR</button>
+              <button type="button" onClick={() => setCurrency("AUD")} className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${!isIDR ? "bg-raised text-ink" : "bg-zinc-800 text-zinc-500 hover:text-zinc-300"}`}>AUD</button>
             </div>
           </div>
 
@@ -140,7 +143,7 @@ function AddTransactionModal({ onClose, onAdded }: { onClose: () => void; onAdde
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder={isIDR ? "e.g. 50" : "0.00"}
-                  className="w-full bg-zinc-800 border border-white/10 rounded-lg px-3 py-2 pr-12 text-sm text-white focus:outline-none focus:border-white/25 tabular-nums"
+                  className="w-full bg-rail border border-line-strong rounded-xl px-3.5 min-h-11 pr-12 text-sm text-ink outline-none focus:border-mint-line num"
                 />
                 {isIDR && (
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-500 pointer-events-none">,000</span>
@@ -154,7 +157,7 @@ function AddTransactionModal({ onClose, onAdded }: { onClose: () => void; onAdde
             </div>
             <div>
               <label className="text-xs text-zinc-400 mb-1 block">Type</label>
-              <div className="flex rounded-lg overflow-hidden border border-white/10">
+              <div className="flex rounded-lg overflow-hidden border border-line-strong">
                 <button type="button" onClick={() => setIsExpense(true)} className={`px-3 py-2 text-xs font-medium transition-colors ${isExpense ? "bg-rose-500/20 text-rose-400" : "bg-zinc-800 text-zinc-500 hover:text-zinc-300"}`}>Expense</button>
                 <button type="button" onClick={() => setIsExpense(false)} className={`px-3 py-2 text-xs font-medium transition-colors ${!isExpense ? "bg-emerald-500/20 text-emerald-400" : "bg-zinc-800 text-zinc-500 hover:text-zinc-300"}`}>Income</button>
               </div>
@@ -167,7 +170,7 @@ function AddTransactionModal({ onClose, onAdded }: { onClose: () => void; onAdde
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full bg-zinc-800 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-white/25"
+              className="w-full bg-rail border border-line-strong rounded-xl px-3.5 min-h-11 text-sm text-ink outline-none focus:border-mint-line"
             />
           </div>
           <div>
@@ -175,7 +178,7 @@ function AddTransactionModal({ onClose, onAdded }: { onClose: () => void; onAdde
             <select
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full bg-zinc-800 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-white/25"
+              className="w-full bg-rail border border-line-strong rounded-xl px-3.5 min-h-11 text-sm text-ink outline-none focus:border-mint-line"
             >
               <option value="other">Other</option>
               {categories.map((c) => (
@@ -187,7 +190,7 @@ function AddTransactionModal({ onClose, onAdded }: { onClose: () => void; onAdde
           <button
             type="submit"
             disabled={saving}
-            className="w-full py-2 rounded-lg bg-white text-zinc-900 text-sm font-medium hover:bg-zinc-100 disabled:opacity-50 transition-colors"
+            className="w-full py-2 rounded-lg bg-mint text-mint-ink text-sm font-medium hover:bg-mint-strong disabled:opacity-50 transition-colors"
           >
             {saving ? "Adding..." : "Add Transaction"}
           </button>
@@ -198,6 +201,7 @@ function AddTransactionModal({ onClose, onAdded }: { onClose: () => void; onAdde
 }
 
 function ImportCSVModal({ onClose, onImported }: { onClose: () => void; onImported: () => void }) {
+  useEscape(onClose);
   const fileRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
@@ -229,11 +233,11 @@ function ImportCSVModal({ onClose, onImported }: { onClose: () => void; onImport
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-zinc-950 border border-white/10 rounded-2xl w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/8">
-          <h2 className="text-white font-semibold text-sm">Import Bank CSV</h2>
-          <button onClick={onClose} className="p-1.5 text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="import-h" className="h-full w-full max-w-[440px] overflow-y-auto border-l border-line-strong bg-surface animate-in slide-in-from-right duration-200" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-line px-6 py-5">
+          <h2 id="import-h" className="font-display text-xl font-semibold">Import bank CSV</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-xl border border-line-strong text-ink hover:bg-hover">
             <X size={16} />
           </button>
         </div>
@@ -244,12 +248,12 @@ function ImportCSVModal({ onClose, onImported }: { onClose: () => void; onImport
                 Export your transactions from CommBank Internet Banking as a CSV file, then upload it here. Duplicate transactions are automatically skipped.
               </p>
               <div
-                className="border-2 border-dashed border-white/10 rounded-xl p-6 text-center cursor-pointer hover:border-white/20 transition-colors"
+                className="border-2 border-dashed border-line-strong rounded-xl p-6 text-center cursor-pointer hover:border-white/20 transition-colors"
                 onClick={() => fileRef.current?.click()}
               >
                 <Upload size={20} className="mx-auto mb-2 text-zinc-500" />
                 {file ? (
-                  <p className="text-sm text-white">{file.name}</p>
+                  <p className="text-sm text-ink">{file.name}</p>
                 ) : (
                   <>
                     <p className="text-sm text-zinc-400">Click to select CSV file</p>
@@ -268,7 +272,7 @@ function ImportCSVModal({ onClose, onImported }: { onClose: () => void; onImport
               <button
                 onClick={handleImport}
                 disabled={!file || importing}
-                className="w-full py-2 rounded-lg bg-white text-zinc-900 text-sm font-medium hover:bg-zinc-100 disabled:opacity-50 transition-colors"
+                className="w-full py-2 rounded-lg bg-mint text-mint-ink text-sm font-medium hover:bg-mint-strong disabled:opacity-50 transition-colors"
               >
                 {importing ? "Importing..." : "Import"}
               </button>
@@ -295,7 +299,7 @@ function ImportCSVModal({ onClose, onImported }: { onClose: () => void; onImport
                   </div>
                 )}
               </div>
-              <button onClick={onClose} className="w-full py-2 rounded-lg bg-white text-zinc-900 text-sm font-medium hover:bg-zinc-100 transition-colors">
+              <button onClick={onClose} className="w-full py-2 rounded-lg bg-mint text-mint-ink text-sm font-medium hover:bg-mint-strong transition-colors">
                 Done
               </button>
             </div>
@@ -306,50 +310,64 @@ function ImportCSVModal({ onClose, onImported }: { onClose: () => void; onImport
   );
 }
 
-function todayStr() {
-  return new Date().toISOString().slice(0, 10);
+interface CategoryOption {
+  categoryId: string;
+  category: string;
+  color?: string;
 }
 
-function billingPeriodStart(startDay: number): string {
-  const today = new Date();
-  const day = today.getDate();
-  const month = today.getMonth();
-  const year = today.getFullYear();
-  let sMonth = month, sYear = year;
-  if (day < startDay) {
-    sMonth = month === 0 ? 11 : month - 1;
-    sYear = month === 0 ? year - 1 : year;
-  }
-  return new Date(sYear, sMonth, startDay).toISOString().slice(0, 10);
-}
+type TypeFilter = "all" | "expense" | "income";
+const TYPE_FILTERS: { id: TypeFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "expense", label: "Spending" },
+  { id: "income", label: "Income" },
+];
 
-export default function TransactionsTable() {
+export default function TransactionsTable({
+  initialSearch = "",
+  initialPanel = null,
+  version = 0,
+}: {
+  initialSearch?: string;
+  initialPanel?: "add" | "import" | null;
+  version?: number;
+}) {
   const { billingStartDay } = useCurrency();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [categories, setCategories] = useState<Record<string, CategoryOption>>({});
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const fmt = useFmt();
   const [page, setPage] = useState(1);
   const [selectedTxn, setSelectedTxn] = useState<Transaction | null>(null);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [showImportModal, setShowImportModal] = useState(false);
-  // SSR-safe default; updated client-side to the actual billing period start
-  const [dateFrom, setDateFrom] = useState(todayStr);
-  const [dateTo, setDateTo] = useState(todayStr);
+  const [showAddModal, setShowAddModal] = useState(initialPanel === "add");
+  const [showImportModal, setShowImportModal] = useState(initialPanel === "import");
+  // A search coming from elsewhere looks across all dates; otherwise default to this period.
+  const [dateFrom, setDateFrom] = useState(() => (initialSearch ? "" : billingPeriodStart(billingStartDay)));
+  const [dateTo, setDateTo] = useState(() => (initialSearch ? "" : todayStr()));
 
-  useEffect(() => {
-    setDateFrom(billingPeriodStart(billingStartDay));
-    setDateTo(todayStr());
-    setPage(1);
-  }, [billingStartDay]);
-
-  useEffect(() => {
+  const loadTransactions = () =>
     fetch("/api/transactions/all")
       .then((r) => r.json())
       .then((data) => setTransactions(data.transactions ?? []))
+      .catch(console.error);
+
+  useEffect(() => {
+    Promise.all([
+      loadTransactions(),
+      fetch("/api/categories")
+        .then((r) => r.json())
+        .then((data) => {
+          const map: Record<string, CategoryOption> = {};
+          for (const c of (data.categories ?? []) as CategoryOption[]) map[c.categoryId] = c;
+          setCategories(map);
+        }),
+    ])
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, []);
+  }, [version]);
 
   const filtered = useMemo(() => {
     let result = transactions.filter((t) => {
@@ -358,6 +376,9 @@ export default function TransactionsTable() {
       const dateStr = raw.slice(0, 10);
       if (dateFrom && dateStr < dateFrom) return false;
       if (dateTo && dateStr > dateTo) return false;
+      if (typeFilter === "income" && t.valueInCents <= 0) return false;
+      if (typeFilter === "expense" && t.valueInCents >= 0) return false;
+      if (categoryFilter && t.categoryId !== categoryFilter) return false;
       return true;
     });
     if (search.trim()) {
@@ -366,209 +387,231 @@ export default function TransactionsTable() {
         (t) =>
           t.description?.toLowerCase().includes(q) ||
           (t.categoryId ?? "").toLowerCase().includes(q) ||
-          (t.upCategoryId ?? "").toLowerCase().includes(q)
+          (t.upCategoryId ?? "").toLowerCase().includes(q) ||
+          (Math.abs(t.valueInCents) / 100).toFixed(2).includes(q)
       );
     }
     return result;
-  }, [transactions, search, dateFrom, dateTo]);
+  }, [transactions, search, dateFrom, dateTo, typeFilter, categoryFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const firstShown = filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const lastShown = Math.min(page * PAGE_SIZE, filtered.length);
 
-  function handleSearch(value: string) {
-    setSearch(value);
+  // Every filter change returns to page 1.
+  const withReset = <T,>(set: (v: T) => void) => (v: T) => {
+    set(v);
     setPage(1);
-  }
+  };
 
-  function handleDateFrom(value: string) {
-    setDateFrom(value);
-    setPage(1);
-  }
-
-  function handleDateTo(value: string) {
-    setDateTo(value);
-    setPage(1);
-  }
+  const catName = (id: string) => categories[id]?.category ?? prettify(id);
+  const catColor = (id: string) => categories[id]?.color ?? "#94a3b8";
+  const amount = (txn: Transaction) => fmt(txn.valueInCents, txn.currency ?? "AUD").replace(/^-/, "−");
+  const fieldCls =
+    "min-h-11 rounded-xl border border-line bg-rail px-3 text-ink outline-none focus:border-line-strong";
 
   return (
-    <div className="bg-zinc-900 border border-white/8 rounded-2xl overflow-hidden">
-      {/* Header */}
-      <div className="px-5 py-4 border-b border-white/8 space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-white">All Transactions</h2>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowImportModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 border border-white/10 text-zinc-300 text-xs font-medium hover:bg-zinc-700 transition-colors"
-            >
-              <Upload size={13} />
-              <span className="hidden sm:inline">Import CSV</span>
-              <span className="sm:hidden">Import</span>
-            </button>
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-zinc-900 text-xs font-medium hover:bg-zinc-100 transition-colors"
-            >
-              <Plus size={13} />
-              Add
-            </button>
-          </div>
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-wrap items-center gap-3">
+        <div className="mr-auto flex flex-col gap-1">
+          <h1 className="font-display text-2xl font-semibold sm:text-[28px]">Transactions</h1>
+          <p className="text-ink-3">
+            {loading ? "Loading…" : `${filtered.length} transaction${filtered.length === 1 ? "" : "s"}`}
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowImportModal(true)}
+          className="flex min-h-11 items-center gap-2 rounded-xl border border-line-strong px-4 hover:bg-hover"
+        >
+          <Upload size={16} aria-hidden="true" />
+          Import CSV
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowAddModal(true)}
+          className="flex min-h-11 items-center gap-2 rounded-xl bg-mint px-4 font-semibold text-mint-ink hover:bg-mint-strong"
+        >
+          <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
+          Add transaction
+        </button>
+      </header>
 
-        {/* Filters */}
-        <div className="flex flex-wrap gap-2">
-          <div className="flex items-center gap-1.5 flex-1 min-w-0">
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => handleDateFrom(e.target.value)}
-              className="flex-1 min-w-0 bg-zinc-800 border border-white/8 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-white/20"
-            />
-            <span className="text-zinc-600 text-xs shrink-0">→</span>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => handleDateTo(e.target.value)}
-              className="flex-1 min-w-0 bg-zinc-800 border border-white/8 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-white/20"
-            />
-          </div>
-          <div className="relative flex-1 min-w-36">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-            <input
-              type="text"
-              placeholder="Search..."
-              value={search}
-              onChange={(e) => handleSearch(e.target.value)}
-              className="w-full bg-zinc-800 border border-white/8 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/20"
-            />
-          </div>
+      {/* Filter bar */}
+      <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-line bg-surface p-3">
+        <label className="flex min-h-11 min-w-[220px] flex-1 items-center gap-2.5 rounded-xl border border-line bg-rail px-3 text-ink-3 focus-within:border-line-strong">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="search"
+            placeholder="Search description or amount"
+            aria-label="Search transactions"
+            value={search}
+            onChange={(e) => withReset(setSearch)(e.target.value)}
+            className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-3"
+          />
+        </label>
+        <div role="group" aria-label="Filter by type" className="flex gap-1 rounded-xl border border-line p-1">
+          {TYPE_FILTERS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={typeFilter === id}
+              onClick={() => withReset(setTypeFilter)(id)}
+              className={`min-h-9 rounded-lg px-3.5 text-sm font-medium transition-colors ${
+                typeFilter === id ? "bg-[#1e2633] text-ink" : "text-ink-3 hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
+        <label className="flex items-center gap-2 text-ink-3">
+          <span className="sr-only sm:not-sr-only">Category</span>
+          <select
+            value={categoryFilter}
+            onChange={(e) => withReset(setCategoryFilter)(e.target.value)}
+            className={fieldCls}
+            aria-label="Filter by category"
+          >
+            <option value="">All categories</option>
+            {Object.values(categories).map((c) => (
+              <option key={c.categoryId} value={c.categoryId}>
+                {c.category}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-ink-3">
+          From
+          <input type="date" value={dateFrom} onChange={(e) => withReset(setDateFrom)(e.target.value)} className={fieldCls} />
+        </label>
+        <label className="flex items-center gap-2 text-ink-3">
+          To
+          <input type="date" value={dateTo} onChange={(e) => withReset(setDateTo)(e.target.value)} className={fieldCls} />
+        </label>
       </div>
 
-      {/* Mobile card list */}
-      <div className="sm:hidden divide-y divide-white/5">
-        {loading ? (
-          <div className="px-5 py-8 text-center text-zinc-500 text-sm">Loading...</div>
-        ) : paginated.length === 0 ? (
-          <div className="px-5 py-8 text-center text-zinc-500 text-sm">
-            {search || dateFrom || dateTo ? "No matching transactions" : "No transactions found"}
-          </div>
-        ) : (
-          paginated.map((txn) => (
-            <div
-              key={txn._id}
-              onClick={() => setSelectedTxn(txn)}
-              className="px-4 py-3.5 cursor-pointer hover:bg-white/3 transition-colors active:bg-white/5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <p className="text-sm text-white truncate">{txn.description}</p>
-                <span className={`text-sm font-medium tabular-nums shrink-0 ${txn.valueInCents < 0 ? "text-rose-400" : "text-emerald-400"}`}>
-                  {fmt(txn.valueInCents, txn.currency ?? "AUD")}
+      <section aria-label="Transaction list" className="overflow-hidden rounded-3xl border border-line bg-surface">
+        {/* Mobile list */}
+        <ul className="divide-y divide-line sm:hidden">
+          {loading &&
+            Array.from({ length: 6 }).map((_, i) => (
+              <li key={i} className="px-4 py-4">
+                <span className="block h-10 animate-pulse rounded-lg bg-raised" />
+              </li>
+            ))}
+          {!loading && paginated.length === 0 && (
+            <li className="px-5 py-10 text-center text-ink-3">No matching transactions</li>
+          )}
+          {paginated.map((txn) => (
+            <li key={txn._id}>
+              <button
+                type="button"
+                onClick={() => setSelectedTxn(txn)}
+                className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-hover"
+              >
+                <span className="size-2.5 shrink-0 rounded-full" style={{ background: catColor(txn.categoryId) }} aria-hidden="true" />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-medium">{txn.description}</span>
+                  <span className="text-xs text-ink-3">
+                    {getDate(txn)} · {catName(txn.categoryId)}
+                    {txn.status === "HELD" && <span className="text-warn"> · Pending</span>}
+                  </span>
                 </span>
-              </div>
-              <div className="flex items-center gap-2 mt-1 flex-wrap">
-                <span className="text-xs text-zinc-500">{getDate(txn)}</span>
-                {txn.categoryId && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-violet-500/15 text-violet-300 border border-violet-500/20">
-                    {prettify(txn.categoryId)}
-                  </span>
-                )}
-                {txn.upCategoryId && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-zinc-800 text-zinc-400">
-                    {prettify(txn.upCategoryId)}
-                  </span>
-                )}
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+                <span className={`num shrink-0 ${txn.valueInCents > 0 ? "text-income" : ""}`}>{amount(txn)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
 
-      {/* Desktop table */}
-      <div className="hidden sm:block overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-white/5">
-              <th className="text-left px-5 py-3 text-xs text-zinc-500 font-medium uppercase tracking-wider">Date</th>
-              <th className="text-left px-4 py-3 text-xs text-zinc-500 font-medium uppercase tracking-wider">Description</th>
-              <th className="text-left px-4 py-3 text-xs text-zinc-500 font-medium uppercase tracking-wider">Category</th>
-              <th className="text-left px-4 py-3 text-xs text-zinc-500 font-medium uppercase tracking-wider hidden lg:table-cell">Up Category</th>
-              <th className="text-right px-5 py-3 text-xs text-zinc-500 font-medium uppercase tracking-wider">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={5} className="px-5 py-8 text-center text-zinc-500">Loading...</td>
+        {/* Desktop table */}
+        <div className="hidden overflow-x-auto sm:block">
+          <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left">
+            <thead>
+              <tr className="text-xs text-ink-3">
+                <th scope="col" className="w-[13%] border-b border-line px-5 py-3 font-medium">Date</th>
+                <th scope="col" className="w-[29%] border-b border-line px-4 py-3 font-medium">Description</th>
+                <th scope="col" className="w-[18%] border-b border-line px-4 py-3 font-medium">Category</th>
+                <th scope="col" className="w-[18%] border-b border-line px-4 py-3 font-medium">Up category</th>
+                <th scope="col" className="w-[9%] border-b border-line px-4 py-3 font-medium">Status</th>
+                <th scope="col" className="w-[13%] border-b border-line px-5 py-3 text-right font-medium">Amount</th>
               </tr>
-            ) : paginated.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-5 py-8 text-center text-zinc-500">
-                  {search || dateFrom || dateTo ? "No matching transactions" : "No transactions found"}
-                </td>
-              </tr>
-            ) : (
-              paginated.map((txn) => {
-                const isNegative = txn.valueInCents < 0;
-                return (
-                  <tr
-                    key={txn._id}
-                    onClick={() => setSelectedTxn(txn)}
-                    className="border-b border-white/5 hover:bg-white/3 transition-colors cursor-pointer"
-                  >
-                    <td className="px-5 py-3.5 text-zinc-400 whitespace-nowrap">{getDate(txn)}</td>
-                    <td className="px-4 py-3.5 text-white max-w-65 truncate">{txn.description}</td>
-                    <td className="px-4 py-3.5">
-                      {txn.categoryId ? (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-500/15 text-violet-300 border border-violet-500/20">
-                          {prettify(txn.categoryId)}
-                        </span>
-                      ) : (
-                        <span className="text-zinc-600 text-xs">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5 hidden lg:table-cell">
-                      {txn.upCategoryId ? (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-zinc-800 text-zinc-300">
-                          {prettify(txn.upCategoryId)}
-                        </span>
-                      ) : (
-                        <span className="text-zinc-600 text-xs">—</span>
-                      )}
-                    </td>
-                    <td className={`px-5 py-3.5 text-right font-medium tabular-nums ${isNegative ? "text-rose-400" : "text-emerald-400"}`}>
-                      {fmt(txn.valueInCents, txn.currency ?? "AUD")}
+            </thead>
+            <tbody>
+              {loading &&
+                Array.from({ length: 8 }).map((_, i) => (
+                  <tr key={i}>
+                    <td colSpan={6} className="border-b border-line px-5 py-3">
+                      <span className="block h-5 animate-pulse rounded-md bg-raised" />
                     </td>
                   </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                ))}
+              {!loading && paginated.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-5 py-12 text-center text-ink-3">
+                    {search || typeFilter !== "all" || categoryFilter ? "No matching transactions" : "No transactions in these dates"}
+                  </td>
+                </tr>
+              )}
+              {paginated.map((txn) => (
+                <tr key={txn._id} className="hover:bg-hover">
+                  <td className="num border-b border-line px-5 py-3 text-[13px] whitespace-nowrap text-ink-2">{getDate(txn)}</td>
+                  <th scope="row" className="max-w-0 border-b border-line px-4 py-3 font-medium">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTxn(txn)}
+                      className="block w-full truncate text-left hover:text-mint"
+                    >
+                      {txn.description}
+                    </button>
+                  </th>
+                  <td className="border-b border-line px-4 py-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-2.5 py-1 text-xs">
+                      <span className="size-2 rounded-full" style={{ background: catColor(txn.categoryId) }} aria-hidden="true" />
+                      {catName(txn.categoryId || "other")}
+                    </span>
+                  </td>
+                  <td className="border-b border-line px-4 py-3 text-[13px] text-ink-3">
+                    {txn.upCategoryId ? prettify(txn.upCategoryId) : "—"}
+                  </td>
+                  <td className={`border-b border-line px-4 py-3 text-xs ${txn.status === "HELD" ? "text-warn" : "text-ink-3"}`}>
+                    {txn.status === "HELD" ? "Pending" : "Settled"}
+                  </td>
+                  <td className={`num border-b border-line px-5 py-3 text-right ${txn.valueInCents > 0 ? "text-income" : ""}`}>
+                    {amount(txn)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-      {!loading && totalPages > 1 && (
-        <div className="px-5 py-3 border-t border-white/8 flex items-center justify-between">
-          <span className="text-xs text-zinc-500">
-            {filtered.length} transactions · page {page} of {totalPages}
+      {!loading && filtered.length > 0 && (
+        <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 text-ink-3">
+          <span>
+            Showing <span className="num">{firstShown}–{lastShown}</span> of <span className="num">{filtered.length}</span>
           </span>
-          <div className="flex items-center gap-1">
+          <div className="flex gap-2">
             <button
+              type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="flex min-h-10 items-center gap-1 rounded-xl border border-line-strong px-3.5 text-ink hover:bg-hover disabled:opacity-40"
             >
-              <ChevronLeft size={14} />
+              <ChevronLeft size={16} aria-hidden="true" /> Previous
             </button>
             <button
+              type="button"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="flex min-h-10 items-center gap-1 rounded-xl border border-line-strong px-3.5 text-ink hover:bg-hover disabled:opacity-40"
             >
-              <ChevronRight size={14} />
+              Next <ChevronRight size={16} aria-hidden="true" />
             </button>
           </div>
-        </div>
+        </nav>
       )}
 
       {selectedTxn && (
@@ -598,17 +641,7 @@ export default function TransactionsTable() {
         />
       )}
 
-      {showImportModal && (
-        <ImportCSVModal
-          onClose={() => setShowImportModal(false)}
-          onImported={() => {
-            fetch("/api/transactions/all")
-              .then((r) => r.json())
-              .then((data) => setTransactions(data.transactions ?? []))
-              .catch(console.error);
-          }}
-        />
-      )}
+      {showImportModal && <ImportCSVModal onClose={() => setShowImportModal(false)} onImported={loadTransactions} />}
     </div>
   );
 }
