@@ -111,7 +111,7 @@ router.post("/signup", async (req, res) => {
     const updated = await User.findOneAndUpdate(
       { _id: user._id, emailVerified: false },
       { $inc: { otpAttempts: 1 } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!updated) return res.status(400).json({ error: "Invalid or expired code. Please request a new one." });
 

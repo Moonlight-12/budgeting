@@ -35,7 +35,7 @@ router.put("/", authMiddleware, async (req, res) => {
     const budget = await Budget.findOneAndUpdate(
       { userId: req.user.userId },
       { monthlyTarget, updatedAt: new Date() },
-      { new: true, upsert: true }
+      { returnDocument: "after", upsert: true }
     );
 
     res.status(200).json({
@@ -70,7 +70,7 @@ router.post("/savings", authMiddleware, async (req, res) => {
     const savings = await BudgetSavings.findOneAndUpdate(
       { userId: req.user.userId },
       { savedBalance: amount },
-      { new: true, upsert: true }
+      { returnDocument: "after", upsert: true }
     );
     res.json({ savedBalance: savings.savedBalance, allocations: savings.allocations ?? [] });
   } catch (error) {
@@ -86,7 +86,7 @@ router.put("/savings/allocate", authMiddleware, async (req, res) => {
     const savings = await BudgetSavings.findOneAndUpdate(
       { userId: req.user.userId },
       { allocations },
-      { new: true, upsert: true }
+      { returnDocument: "after", upsert: true }
     );
     res.json({ savedBalance: savings.savedBalance ?? 0, allocations: savings.allocations });
   } catch (error) {

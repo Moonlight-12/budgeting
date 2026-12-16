@@ -31,7 +31,7 @@ router.put("/preference", authMiddleware, async (req, res) => {
       return res.status(400).json({ message: "No valid preference fields provided" });
     }
 
-    const user = await User.findByIdAndUpdate(req.user.userId, update, { new: true });
+    const user = await User.findByIdAndUpdate(req.user.userId, update, { returnDocument: "after" });
     res.json({ message: "Preference updated", preferredCurrency: user.preferredCurrency, billingStartDay: user.billingStartDay });
   } catch (error) {
     console.error("Error updating preference:", error);

@@ -21,6 +21,7 @@ export default function LeftToSpend({ version = 0 }: { version?: number }) {
   const [budgetCents, setBudgetCents] = useState(0);
   const [budgetIsIncome, setBudgetIsIncome] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [showSpending, setShowSpending] = useState(false);
 
   const f = (cents: number) => fmt(cents, "AUD", preferredCurrency);
@@ -28,18 +29,23 @@ export default function LeftToSpend({ version = 0 }: { version?: number }) {
   useEffect(() => {
     const utcOffset = new Date().getTimezoneOffset();
     const q = `utcOffset=${utcOffset}&billingStartDay=${billingStartDay}`;
-    Promise.all([
-      fetch(`/api/transactions/calculate-monthly?${q}`).then((r) => r.json()),
-      fetch("/api/budget").then((r) => r.json()),
-      fetch(`/api/transactions/summary?${q}`).then((r) => r.json()),
-    ])
+    const get = (url: string) =>
+      fetch(url).then((r) => {
+        if (!r.ok) throw new Error(`${url} → ${r.status}`);
+        return r.json();
+      });
+    Promise.all([get(`/api/transactions/calculate-monthly?${q}`), get("/api/budget"), get(`/api/transactions/summary?${q}`)])
       .then(([spending, budget, summary]) => {
         setSpentCents(Math.abs(spending.totalAmountInCents ?? Math.round((spending.totalAmount ?? 0) * 100)));
         const target = budget.monthlyTarget || 0;
         setBudgetIsIncome(!(target > 0));
         setBudgetCents(target > 0 ? Math.round(target * 100) : summary.totalIncome || 0);
+        setFailed(false);
       })
-      .catch(console.error)
+      .catch((err) => {
+        console.error(err);
+        setFailed(true);
+      })
       .finally(() => setLoading(false));
   }, [billingStartDay, version]);
 
@@ -90,21 +96,26 @@ export default function LeftToSpend({ version = 0 }: { version?: number }) {
           {over ? "Over budget by" : "Left to spend"}
         </h2>
         <p className={`num text-4xl font-semibold tracking-tight sm:text-5xl ${over ? "text-spend" : ""}`}>
-          {loading ? "—" : f(Math.abs(remaining))}
+          {loading || failed ? "—" : f(Math.abs(remaining))}
         </p>
-        <p className="text-ink-2">
+        {failed && (
+          <p role="alert" className="text-sm text-danger">
+            Couldn&apos;t load your budget right now. Refresh to try again.
+          </p>
+        )}
+        <p className={`text-ink-2 ${failed ? "hidden" : ""}`}>
           of {loading ? "—" : f(budgetCents)} {budgetIsIncome ? "income" : "budget"} ·{" "}
           {hydrated ? `${period.daysLeft} ${period.daysLeft === 1 ? "day" : "days"} left` : "— days left"} ·{" "}
           <Link href="/dashboard/categories#target" className="text-mint hover:text-mint-strong">
             {budgetIsIncome ? "Set a budget" : "Edit budget"}
           </Link>
         </p>
-        {!loading && !over && budgetCents > 0 && (
+        {!loading && !failed && !over && budgetCents > 0 && (
           <p className="mt-1 inline-flex self-start rounded-full bg-mint-wash px-3 py-1.5 text-[13px] font-medium text-mint">
             ≈&nbsp;<span className="num">{f(perDay)}</span>&nbsp;a day keeps you on track
           </p>
         )}
-        {!loading && over && (
+        {!loading && !failed && over && (
           <p className="mt-1 inline-flex self-start rounded-full bg-[#2a1c12] px-3 py-1.5 text-[13px] font-medium text-spend">
             Try to hold off on extras until {period.end.toLocaleDateString("en-AU", { day: "numeric", month: "short" })}
           </p>

@@ -102,7 +102,7 @@ async function buildCategoryHelpers(userId) {
       await Category.findOneAndUpdate(
         { userId, categoryId },
         { $setOnInsert: { category: name, budget: 0, color, upCategories: [] } },
-        { upsert: true, new: false }
+        { upsert: true, returnDocument: "before" }
       );
     } catch (e) {
       if (e.code !== 11000) throw e;
@@ -491,7 +491,7 @@ router.patch("/:id", authMiddleware, async (req, res) => {
     const transaction = await Transaction.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.userId },
       { $set: update },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!transaction) {

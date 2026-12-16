@@ -51,7 +51,7 @@ router.put("/:id", authMiddleware, async (req, res) => {
     const goal = await SavingsGoal.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.userId },
       { $set: update },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!goal) return res.status(404).json({ message: "Goal not found" });
     res.json({ goal });

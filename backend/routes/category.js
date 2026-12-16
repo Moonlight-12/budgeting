@@ -62,7 +62,7 @@ router.put("/:categoryId", authMiddleware, async (req, res) => {
     const updated = await Category.findOneAndUpdate(
       { userId: req.user.userId, categoryId: req.params.categoryId },
       { $set: patch },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!updated) {
