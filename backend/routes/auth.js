@@ -9,6 +9,7 @@ const { randomInt } = require("crypto");
 const authMiddleware = require("../middleware/auth");
 const { seedCategories } = require("../utils/seedCategories");
 const { sendMail } = require("../utils/mailer");
+const { verifyOtp, resendWait } = require("../utils/otp");
 
 // Step 1 — validate, create unverified user, send OTP
 router.post("/signup/send-otp", async (req, res) => {
@@ -168,7 +169,7 @@ router.post("/signup", async (req, res) => {
 router.post("/signin", async (req, res) => {
   try {
     const { username, password } = req.body;
-    if (!username || !password) {
+    if (!username || !password || typeof username !== "string" || typeof password !== "string") {
       return res.status(400).json({ error: "Username and password are required" });
     }
 
@@ -231,7 +232,7 @@ router.post("/signin", async (req, res) => {
 router.post("/change-password", authMiddleware, async (req, res) => {
   try {
     const { password, newPassword } = req.body;
-    if (!password || !newPassword) {
+    if (!password || !newPassword || typeof password !== "string") {
       return res.status(400).json({ error: "Current password and new password are required" });
     }
     if (typeof newPassword !== "string" || newPassword.length < 6) {
@@ -253,6 +254,7 @@ router.post("/change-password", authMiddleware, async (req, res) => {
     const newHashedPassword = await bcrypt.hash(newPassword, saltRounds);
 
     user.password = newHashedPassword;
+    user.refreshToken = null; // sign out every other session
     await user.save();
     return res.status(200).json({ message: "Change Password Successfull" });
   } catch (error) {
@@ -267,17 +269,22 @@ router.post("/forgot-password", async (req, res) => {
     if (!email || typeof email !== "string") {
       return res.status(400).json({ error: "Email is required" });
     }
-    const user = await User.findOne({ email: email.trim().toLowerCase() });
-    // Don't reveal whether the email exists
-    if (!user) return res.json({ message: "If that email is registered, you will receive a code" });
+    const normalizedEmail = email.trim().toLowerCase();
+    const generic = { message: "If that email is registered, you will receive a code" };
+    const user = await User.findOne({ email: normalizedEmail, emailVerified: { $ne: false } });
+    // Don't reveal whether the email exists; throttle silently to stop email bombing
+    if (!user || resendWait(user) > 0) return res.json(generic);
 
     const otp = randomInt(100000, 1000000).toString();
     user.otp = otp;
     user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+    user.otpAttempts = 0;
+    user.otpLastSentAt = new Date();
+    user.pendingEmail = undefined;
     await user.save();
 
     await sendMail(
-      email,
+      normalizedEmail,
       "Password reset code",
       `Your password reset code is: ${otp}\n\nThis code expires in 10 minutes.`,
       `<p>Your password reset code is: <strong>${otp}</strong></p><p>This code expires in 10 minutes.</p>`
@@ -293,22 +300,24 @@ router.post("/forgot-password", async (req, res) => {
 router.post("/reset-password", async (req, res) => {
   try {
     const { email, otp, newPassword } = req.body;
-    if (!email || !otp || !newPassword) {
+    if (!email || !otp || !newPassword || typeof email !== "string") {
       return res.status(400).json({ error: "Email, code, and new password are required" });
     }
     if (typeof newPassword !== "string" || newPassword.length < 6) {
       return res.status(400).json({ error: "Password must be at least 6 characters" });
     }
-    const user = await User.findOne({ email: email.trim().toLowerCase() });
-    if (!user || user.otp !== otp) {
-      return res.status(400).json({ error: "Invalid code" });
+    const found = await User.findOne({ email: email.trim().toLowerCase(), emailVerified: { $ne: false } });
+    // A code issued for linking a new email must not reset the password
+    const check = found?.pendingEmail ? { ok: false, status: 400, error: "Invalid or expired code. Please request a new one." } : await verifyOtp(found, otp);
+    if (!check.ok) {
+      return res.status(check.status).json({ error: check.error, attemptsLeft: check.attemptsLeft });
     }
-    if (!user.otpExpiry || user.otpExpiry < new Date()) {
-      return res.status(400).json({ error: "Code has expired" });
-    }
+    const user = check.user;
     user.password = await bcrypt.hash(newPassword, saltRounds);
     user.otp = undefined;
     user.otpExpiry = undefined;
+    user.otpAttempts = 0;
+    user.refreshToken = null; // sign out every existing session
     await user.save();
     res.json({ message: "Password reset successful" });
   } catch (error) {
@@ -402,10 +411,10 @@ router.post("/signout", authMiddleware, async (req, res) => {
 router.post("/google", async (req, res) => {
   try {
     const { credential } = req.body;
-    if (!credential) return res.status(400).json({ error: "Credential required" });
+    if (!credential || typeof credential !== "string") return res.status(400).json({ error: "Credential required" });
 
     // Verify the ID token with Google's tokeninfo endpoint (no extra packages needed)
-    const tokenInfoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${credential}`);
+    const tokenInfoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
     const payload = await tokenInfoRes.json();
 
     if (!tokenInfoRes.ok || payload.error) {
@@ -417,7 +426,9 @@ router.post("/google", async (req, res) => {
     }
 
     const { sub: googleId, email } = payload;
-    if (!email) return res.status(401).json({ error: "No email in Google token" });
+    if (!email || String(payload.email_verified) !== "true") {
+      return res.status(401).json({ error: "Google account email is not verified" });
+    }
 
     // Find by googleId, then by email (to link existing accounts)
     let user = await User.findOne({ googleId });

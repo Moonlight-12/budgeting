@@ -8,6 +8,7 @@ const userSchema = new mongoose.Schema({
   upApiKey: { type: String },
   googleId: { type: String, sparse: true },
   email: { type: String, sparse: true },
+  pendingEmail: { type: String }, // address awaiting OTP confirmation when linking an email
   otp: { type: String },
   otpExpiry: { type: Date },
   preferredCurrency: { type: String, default: "AUD", enum: ["AUD", "IDR"] },

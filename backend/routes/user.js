@@ -5,6 +5,7 @@ const authMiddleware = require("../middleware/auth");
 const { encrypt, decrypt } = require("../utils/encrypt");
 const { randomInt } = require("crypto");
 const { sendMail } = require("../utils/mailer");
+const { verifyOtp, resendWait } = require("../utils/otp");
 
 // PUT: update preferred display currency
 router.put("/preference", authMiddleware, async (req, res) => {
@@ -134,22 +135,31 @@ router.put("/up-token", authMiddleware, async (req, res) => {
 router.post("/link-email/send-otp", authMiddleware, async (req, res) => {
   try {
     const { email } = req.body;
-    if (!email || typeof email !== "string") {
-      return res.status(400).json({ message: "Email is required" });
+    if (!email || typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return res.status(400).json({ message: "A valid email is required" });
     }
+    const normalizedEmail = email.trim().toLowerCase();
 
-    const existing = await User.findOne({ email, _id: { $ne: req.user.userId } });
+    const existing = await User.findOne({ email: normalizedEmail, _id: { $ne: req.user.userId } });
     if (existing) {
       return res.status(409).json({ message: "Email already linked to another account" });
     }
 
+    const me = await User.findById(req.user.userId);
+    if (!me) return res.status(404).json({ message: "User not found" });
+    const wait = resendWait(me);
+    if (wait > 0) return res.status(429).json({ message: `Please wait ${wait}s before requesting another code` });
+
     const otp = randomInt(100000, 1000000).toString();
     const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-    await User.findByIdAndUpdate(req.user.userId, { otp, otpExpiry });
+    // Remember which address the code was sent to; verification links only that address
+    await User.findByIdAndUpdate(req.user.userId, {
+      otp, otpExpiry, pendingEmail: normalizedEmail, otpAttempts: 0, otpLastSentAt: new Date(),
+    });
 
     await sendMail(
-      email,
+      normalizedEmail,
       "Your verification code",
       `Your verification code is: ${otp}\n\nThis code expires in 10 minutes.`,
       `<p>Your verification code is: <strong>${otp}</strong></p><p>This code expires in 10 minutes.</p>`
@@ -158,7 +168,7 @@ router.post("/link-email/send-otp", authMiddleware, async (req, res) => {
     res.json({ message: "OTP sent" });
   } catch (error) {
     console.error("Error sending OTP:", error);
-    res.status(500).json({ message: "Failed to send OTP", error: error.message });
+    res.status(500).json({ message: "Failed to send OTP" });
   }
 });
 
@@ -166,26 +176,32 @@ router.post("/link-email/send-otp", authMiddleware, async (req, res) => {
 router.post("/link-email/verify-otp", authMiddleware, async (req, res) => {
   try {
     const { email, otp } = req.body;
-    if (!email || !otp) {
+    if (!email || !otp || typeof email !== "string") {
       return res.status(400).json({ message: "Email and OTP are required" });
     }
 
-    const user = await User.findById(req.user.userId);
-    if (!user) return res.status(404).json({ message: "User not found" });
+    const found = await User.findById(req.user.userId);
+    if (!found) return res.status(404).json({ message: "User not found" });
 
-    if (user.otp !== otp) {
-      return res.status(400).json({ message: "Invalid OTP" });
+    // The code only proves ownership of the address it was sent to
+    if (!found.pendingEmail || found.pendingEmail !== email.trim().toLowerCase()) {
+      return res.status(400).json({ message: "Invalid or expired code. Please request a new one." });
     }
-    if (!user.otpExpiry || user.otpExpiry < new Date()) {
-      return res.status(400).json({ message: "OTP has expired" });
-    }
+    const check = await verifyOtp(found, otp);
+    if (!check.ok) return res.status(check.status).json({ message: check.error, attemptsLeft: check.attemptsLeft });
 
-    user.email = email;
+    const taken = await User.findOne({ email: found.pendingEmail, _id: { $ne: found._id } });
+    if (taken) return res.status(409).json({ message: "Email already linked to another account" });
+
+    const user = check.user;
+    user.email = found.pendingEmail;
+    user.pendingEmail = undefined;
     user.otp = undefined;
     user.otpExpiry = undefined;
+    user.otpAttempts = 0;
     await user.save();
 
-    res.json({ message: "Email linked successfully", email });
+    res.json({ message: "Email linked successfully", email: user.email });
   } catch (error) {
     console.error("Error verifying OTP:", error);
     res.status(500).json({ message: "Internal Server Error" });
@@ -196,9 +212,9 @@ router.post("/link-email/verify-otp", authMiddleware, async (req, res) => {
 router.post("/link-google", authMiddleware, async (req, res) => {
   try {
     const { credential } = req.body;
-    if (!credential) return res.status(400).json({ message: "Credential required" });
+    if (!credential || typeof credential !== "string") return res.status(400).json({ message: "Credential required" });
 
-    const tokenInfoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${credential}`);
+    const tokenInfoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
     const payload = await tokenInfoRes.json();
 
     if (!tokenInfoRes.ok || payload.error) {
@@ -215,7 +231,10 @@ router.post("/link-google", authMiddleware, async (req, res) => {
       return res.status(409).json({ message: "Google account already linked to another user" });
     }
 
-    await User.findByIdAndUpdate(req.user.userId, { googleId, ...(email ? { email } : {}) });
+    // Only take the Google address if Google has verified it and nobody else uses it
+    const verifiedEmail = email && String(payload.email_verified) === "true" ? email.toLowerCase() : null;
+    const emailTaken = verifiedEmail && (await User.findOne({ email: verifiedEmail, _id: { $ne: req.user.userId } }));
+    await User.findByIdAndUpdate(req.user.userId, { googleId, ...(verifiedEmail && !emailTaken ? { email: verifiedEmail } : {}) });
     res.json({ message: "Google account linked", email });
   } catch (error) {
     console.error("Error linking Google:", error);

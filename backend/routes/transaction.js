@@ -203,7 +203,7 @@ router.post("/sync", authMiddleware, async (req, res) => {
         const categoryId = resolveCategoryId(upCategoryId, description);
         await ensureCategory(categoryId);
 
-        const exists = await Transaction.findOne({ transactionId: tsn.id });
+        const exists = await Transaction.findOne({ userId: req.user.userId, transactionId: tsn.id });
         if (exists) {
           if (full || exists.categoryId !== categoryId || !exists.accountId) {
             await Transaction.updateOne({ _id: exists._id }, { categoryId, upCategoryId, accountId: spendingsAccount.id });
