@@ -280,12 +280,15 @@ export default function CategoriesTable() {
   const [savingAllocations, setSavingAllocations] = useState(false);
 
   useEffect(() => {
+    // Cancel in-flight requests when the period changes so stale
+    // responses can't overwrite newer ones.
+    const ctrl = new AbortController();
     const utcOffset = new Date().getTimezoneOffset();
 
     Promise.all([
-      fetch(`/api/transactions/categories-summary?utcOffset=${utcOffset}&billingStartDay=${billingStartDay}`).then((r) => r.json()),
-      fetch("/api/categories").then((r) => r.json()),
-      fetch("/api/budget/savings").then((r) => r.json()),
+      fetch(`/api/transactions/categories-summary?utcOffset=${utcOffset}&billingStartDay=${billingStartDay}`, { signal: ctrl.signal }).then((r) => r.json()),
+      fetch("/api/categories", { signal: ctrl.signal }).then((r) => r.json()),
+      fetch("/api/budget/savings", { signal: ctrl.signal }).then((r) => r.json()),
     ])
       .then(([summaryData, categoriesData, savingsData]) => {
         const categories: Category[] = categoriesData.categories ?? [];
@@ -340,8 +343,13 @@ export default function CategoriesTable() {
           setPeriodLabel(`${from} – ${to}`);
         }
       })
-      .catch(console.error)
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (err?.name !== "AbortError") console.error(err);
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
+    return () => ctrl.abort();
   }, [billingStartDay]);
 
   // Compute totals

@@ -27,15 +27,19 @@ export default function LeftToSpend({ version = 0 }: { version?: number }) {
   const f = (cents: number) => fmt(cents, "AUD", preferredCurrency);
 
   useEffect(() => {
+    // Cancel in-flight requests when the period changes so stale
+    // responses can't overwrite newer ones.
+    const ctrl = new AbortController();
     const utcOffset = new Date().getTimezoneOffset();
     const q = `utcOffset=${utcOffset}&billingStartDay=${billingStartDay}`;
     const get = (url: string) =>
-      fetch(url).then((r) => {
+      fetch(url, { signal: ctrl.signal }).then((r) => {
         if (!r.ok) throw new Error(`${url} → ${r.status}`);
         return r.json();
       });
     Promise.all([get(`/api/transactions/calculate-monthly?${q}`), get("/api/budget"), get(`/api/transactions/summary?${q}`)])
       .then(([spending, budget, summary]) => {
+        if (ctrl.signal.aborted) return;
         setSpentCents(Math.abs(spending.totalAmountInCents ?? Math.round((spending.totalAmount ?? 0) * 100)));
         const target = budget.monthlyTarget || 0;
         setBudgetIsIncome(!(target > 0));
@@ -43,10 +47,14 @@ export default function LeftToSpend({ version = 0 }: { version?: number }) {
         setFailed(false);
       })
       .catch((err) => {
+        if (ctrl.signal.aborted) return;
         console.error(err);
         setFailed(true);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
+    return () => ctrl.abort();
   }, [billingStartDay, version]);
 
   const period = currentPeriod(billingStartDay);

@@ -38,12 +38,20 @@ export default function SpendingTrends({ version = 0 }: { version?: number }) {
   const fmt = (cents: number) => fmtCurrency(toDisplayValue(cents, "AUD", preferredCurrency), preferredCurrency);
 
   useEffect(() => {
+    // Cancel in-flight requests when the period changes so stale
+    // responses can't overwrite newer ones.
+    const ctrl = new AbortController();
     const utcOffset = new Date().getTimezoneOffset();
-    fetch(`/api/transactions/spending-trends?utcOffset=${utcOffset}&months=6&billingStartDay=${billingStartDay}`)
+    fetch(`/api/transactions/spending-trends?utcOffset=${utcOffset}&months=6&billingStartDay=${billingStartDay}`, { signal: ctrl.signal })
       .then((r) => r.json())
       .then((data) => setTrends(data.trends ?? []))
-      .catch(console.error)
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (err?.name !== "AbortError") console.error(err);
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
+    return () => ctrl.abort();
   }, [billingStartDay, version]);
 
   const maxSpending = Math.max(...trends.map((t) => t.spending), 1);

@@ -21,12 +21,20 @@ export default function SummaryCards({ version = 0 }: { version?: number }) {
   const f = (cents: number) => fmt(Math.abs(cents), "AUD", preferredCurrency);
 
   useEffect(() => {
+    // Cancel in-flight requests when the period changes so stale
+    // responses can't overwrite newer ones.
+    const ctrl = new AbortController();
     const utcOffset = new Date().getTimezoneOffset();
-    fetch(`/api/transactions/summary?utcOffset=${utcOffset}&billingStartDay=${billingStartDay}`)
+    fetch(`/api/transactions/summary?utcOffset=${utcOffset}&billingStartDay=${billingStartDay}`, { signal: ctrl.signal })
       .then((r) => r.json())
       .then(setData)
-      .catch(console.error)
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (err?.name !== "AbortError") console.error(err);
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
+    return () => ctrl.abort();
   }, [billingStartDay, version]);
 
   const tiles = [

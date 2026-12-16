@@ -42,12 +42,20 @@ export function SpendingModal({
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Cancel in-flight requests when the period changes so stale
+    // responses can't overwrite newer ones.
+    const ctrl = new AbortController();
     const utcOffset = new Date().getTimezoneOffset();
-    fetch(`/api/transactions/monthly?utcOffset=${utcOffset}&billingStartDay=${billingStartDay}`)
+    fetch(`/api/transactions/monthly?utcOffset=${utcOffset}&billingStartDay=${billingStartDay}`, { signal: ctrl.signal })
       .then((r) => r.json())
       .then((data) => setTransactions(data.transactions ?? []))
-      .catch(console.error)
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (err?.name !== "AbortError") console.error(err);
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
+    return () => ctrl.abort();
   }, [billingStartDay]);
 
   useEffect(() => {
@@ -169,11 +177,14 @@ export default function Chart() {
   const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
+    // Cancel in-flight requests when the period changes so stale
+    // responses can't overwrite newer ones.
+    const ctrl = new AbortController();
     const utcOffset = new Date().getTimezoneOffset();
     Promise.all([
-      fetch(`/api/transactions/calculate-monthly?utcOffset=${utcOffset}&billingStartDay=${billingStartDay}`),
-      fetch("/api/budget"),
-      fetch(`/api/transactions/summary?utcOffset=${utcOffset}&billingStartDay=${billingStartDay}`),
+      fetch(`/api/transactions/calculate-monthly?utcOffset=${utcOffset}&billingStartDay=${billingStartDay}`, { signal: ctrl.signal }),
+      fetch("/api/budget", { signal: ctrl.signal }),
+      fetch(`/api/transactions/summary?utcOffset=${utcOffset}&billingStartDay=${billingStartDay}`, { signal: ctrl.signal }),
     ])
       .then(async ([spendingRes, budgetRes, summaryRes]) => {
         const spendingData = await spendingRes.json();
@@ -184,8 +195,13 @@ export default function Chart() {
         const income = (summaryData.totalIncome || 0) / 100;
         setBudget(target > 0 ? target : income);
       })
-      .catch(console.error)
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (err?.name !== "AbortError") console.error(err);
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
+    return () => ctrl.abort();
   }, [billingStartDay]);
 
   const remaining = budget - spending;
