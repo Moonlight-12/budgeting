@@ -7,7 +7,6 @@ export async function GET(request: NextRequest) {
     const cookieStore = await cookies();
     const accessToken = cookieStore.get("accessToken")?.value;
     const refreshToken = cookieStore.get("refreshToken")?.value;
-    const utcOffset = request.nextUrl.searchParams.get("utcOffset") || "0";
 
     if (!backendUrl) {
       return NextResponse.json(
@@ -16,7 +15,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    let response = await fetch(`${backendUrl}/api/v1/transactions/calculate-monthly?utcOffset=${utcOffset}`, {
+    let response = await fetch(`${backendUrl}/api/v1/transactions/calculate-monthly${request.nextUrl.search}`, {
       headers: {
         Cookie: `accessToken=${accessToken}`,
       },
@@ -36,7 +35,7 @@ export async function GET(request: NextRequest) {
         const newAccessToken = setCookieHeader?.match(/accessToken=([^;]+)/)?.[1];
 
         if (newAccessToken) {
-          response = await fetch(`${backendUrl}/api/v1/transactions/calculate-monthly?utcOffset=${utcOffset}`, {
+          response = await fetch(`${backendUrl}/api/v1/transactions/calculate-monthly${request.nextUrl.search}`, {
             headers: {
               Cookie: `accessToken=${newAccessToken}`,
             },

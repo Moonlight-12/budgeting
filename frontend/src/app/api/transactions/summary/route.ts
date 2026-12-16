@@ -7,14 +7,13 @@ export async function GET(request: NextRequest) {
     const cookieStore = await cookies();
     const accessToken = cookieStore.get("accessToken")?.value;
     const refreshToken = cookieStore.get("refreshToken")?.value;
-    const utcOffset = request.nextUrl.searchParams.get("utcOffset") || "0";
 
     if (!backendUrl) {
       return NextResponse.json({ message: "Server configuration error" }, { status: 500 });
     }
 
     let response = await fetch(
-      `${backendUrl}/api/v1/transactions/summary?utcOffset=${utcOffset}`,
+      `${backendUrl}/api/v1/transactions/summary${request.nextUrl.search}`,
       { headers: { Cookie: `accessToken=${accessToken}` } }
     );
 
@@ -30,7 +29,7 @@ export async function GET(request: NextRequest) {
 
         if (newAccessToken) {
           response = await fetch(
-            `${backendUrl}/api/v1/transactions/summary?utcOffset=${utcOffset}`,
+            `${backendUrl}/api/v1/transactions/summary${request.nextUrl.search}`,
             { headers: { Cookie: `accessToken=${newAccessToken}` } }
           );
 
