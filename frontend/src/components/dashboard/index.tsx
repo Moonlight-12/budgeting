@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { useCurrency } from "@/src/contexts/currency-context";
 import { currentPeriod } from "@/src/lib/period";
+import { useHydrated } from "@/src/lib/use-hydrated";
 import { MobileSyncButton, PageHeader } from "@/src/components/shell/app-shell";
 import { useSync } from "@/src/components/shell/sync-context";
 import LeftToSpend from "./left-to-spend";
@@ -23,10 +24,11 @@ export default function Dashboard() {
   const { version } = useSync();
   const [query, setQuery] = useState("");
   const period = currentPeriod(billingStartDay);
+  const hydrated = useHydrated();
 
   return (
     <main className="mx-auto flex max-w-[1400px] flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 lg:px-10">
-      <PageHeader title="Overview" subtitle={<span className="num text-[13px]">{period.label}</span>}>
+      <PageHeader title="Overview" subtitle={<span className="num text-[13px]">{hydrated ? period.label : "\u00a0"}</span>}>
         <form
           role="search"
           onSubmit={(e) => {

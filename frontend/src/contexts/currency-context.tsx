@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 
 type Currency = "AUD" | "IDR";
 
@@ -18,20 +18,36 @@ const CurrencyContext = createContext<CurrencyContextValue>({
   setBillingStartDay: async () => {},
 });
 
-export function CurrencyProvider({ children }: { children: React.ReactNode }) {
-  const [preferredCurrency, setPreferredCurrency] = useState<Currency>(() => {
-    if (typeof window !== "undefined") {
-      return (localStorage.getItem("preferredCurrency") as Currency) ?? "AUD";
-    }
-    return "AUD";
-  });
+// localStorage-backed values read through useSyncExternalStore: the server
+// snapshot (null) is used during hydration, so server and client HTML match,
+// then React re-renders with the stored value.
+const CHANGE_EVENT = "local-pref-change";
 
-  const [billingStartDay, setBillingStartDayState] = useState<number>(() => {
-    if (typeof window !== "undefined") {
-      return parseInt(localStorage.getItem("billingStartDay") ?? "1") || 1;
-    }
-    return 1;
-  });
+function subscribe(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(CHANGE_EVENT, onChange);
+  };
+}
+
+function useStored(key: string) {
+  return useSyncExternalStore(subscribe, () => localStorage.getItem(key), () => null);
+}
+
+function store(key: string, value: string) {
+  localStorage.setItem(key, value);
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+export function CurrencyProvider({ children }: { children: React.ReactNode }) {
+  const storedCurrency = useStored("preferredCurrency");
+  const storedDay = useStored("billingStartDay");
+  const preferredCurrency: Currency = storedCurrency === "IDR" ? "IDR" : "AUD";
+  const billingStartDay = Math.min(28, Math.max(1, parseInt(storedDay ?? "1") || 1));
+  const setPreferredCurrency = (c: Currency) => store("preferredCurrency", c);
+  const setBillingStartDayState = (d: number) => store("billingStartDay", String(d));
 
   // Sync from server on mount
   useEffect(() => {
@@ -45,12 +61,10 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
         const c = data.user?.preferredCurrency as Currency | undefined;
         if (c === "AUD" || c === "IDR") {
           setPreferredCurrency(c);
-          localStorage.setItem("preferredCurrency", c);
         }
         const d = data.user?.billingStartDay;
         if (typeof d === "number" && d >= 1 && d <= 28) {
           setBillingStartDayState(d);
-          localStorage.setItem("billingStartDay", String(d));
         }
       })
       .catch(() => {});
@@ -58,7 +72,6 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 
   const setCurrency = async (c: Currency) => {
     setPreferredCurrency(c);
-    localStorage.setItem("preferredCurrency", c);
     try {
       await fetch("/api/users/preference", {
         method: "PUT",
@@ -70,7 +83,6 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 
   const setBillingStartDay = async (day: number) => {
     setBillingStartDayState(day);
-    localStorage.setItem("billingStartDay", String(day));
     try {
       await fetch("/api/users/preference", {
         method: "PUT",

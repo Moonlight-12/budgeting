@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCurrency } from "@/src/contexts/currency-context";
 import { fmt } from "@/src/lib/currency";
 import { currentPeriod } from "@/src/lib/period";
+import { useHydrated } from "@/src/lib/use-hydrated";
 import { SpendingModal } from "./chart";
 
 const R = 52;
@@ -43,6 +44,7 @@ export default function LeftToSpend({ version = 0 }: { version?: number }) {
   }, [billingStartDay, version]);
 
   const period = currentPeriod(billingStartDay);
+  const hydrated = useHydrated();
   const remaining = budgetCents - spentCents;
   const over = remaining < 0;
   const pctSpent = budgetCents > 0 ? Math.min(spentCents / budgetCents, 1) : 0;
@@ -91,9 +93,9 @@ export default function LeftToSpend({ version = 0 }: { version?: number }) {
           {loading ? "—" : f(Math.abs(remaining))}
         </p>
         <p className="text-ink-2">
-          of {loading ? "—" : f(budgetCents)} {budgetIsIncome ? "income" : "budget"} · {period.daysLeft}{" "}
-          {period.daysLeft === 1 ? "day" : "days"} left ·{" "}
-          <Link href="/dashboard/categories#target" className="text-mint hover:text-emerald-300">
+          of {loading ? "—" : f(budgetCents)} {budgetIsIncome ? "income" : "budget"} ·{" "}
+          {hydrated ? `${period.daysLeft} ${period.daysLeft === 1 ? "day" : "days"} left` : "— days left"} ·{" "}
+          <Link href="/dashboard/categories#target" className="text-mint hover:text-mint-strong">
             {budgetIsIncome ? "Set a budget" : "Edit budget"}
           </Link>
         </p>

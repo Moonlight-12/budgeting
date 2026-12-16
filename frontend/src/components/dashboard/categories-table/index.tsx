@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, useMemo } from "react";
 import { TrendingDown, TrendingUp, Minus, X, Pencil, Check, PiggyBank, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import TransactionDetailModal from "@/src/components/dashboard/transactions-table/transaction-detail-modal";
 import { useCurrency } from "@/src/contexts/currency-context";
+import { useHydrated } from "@/src/lib/use-hydrated";
 import { fmt as fmtCurrency } from "@/src/lib/currency";
 
 interface Category {
@@ -262,11 +263,10 @@ function CategoryTransactionsModal({ row, onClose, onBudgetSaved, onTransactionM
 export default function CategoriesTable() {
   const { fmt } = useFormatters();
   const { billingStartDay, setBillingStartDay } = useCurrency();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => { setMounted(true); }, []);
   const [periodLabel, setPeriodLabel] = useState("");
   const [periodFrom, setPeriodFrom] = useState("");
   const [periodTo, setPeriodTo] = useState("");
