@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Link2, Loader2, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link2, Loader2, RefreshCw, Zap } from "lucide-react";
 import { useSync } from "@/src/components/shell/sync-context";
 
 export function UpBankSection() {
@@ -88,6 +88,7 @@ export function UpBankSection() {
           <p className="text-[13px] text-ink-3">
             Sync fetches only new transactions. Full re-sync re-reads your whole history from Up — use it if something looks missing.
           </p>
+          <AutoSync />
         </>
       )}
 
@@ -129,6 +130,64 @@ export function UpBankSection() {
         </form>
       )}
     </section>
+  );
+}
+
+/** Switch for Up Bank webhooks: new transactions arrive without pressing Sync. */
+function AutoSync() {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch("/api/users/up-webhook")
+      .then((r) => r.json())
+      .then((d) => setEnabled(!!d.enabled))
+      .catch(() => setEnabled(false));
+  }, []);
+
+  const toggle = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/users/up-webhook", { method: enabled ? "DELETE" : "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Couldn't change automatic sync");
+      setEnabled(!!data.enabled);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't change automatic sync");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-line pt-4">
+      <div className="flex items-center gap-3">
+        <Zap size={16} className={enabled ? "text-mint" : "text-ink-3"} aria-hidden="true" />
+        <div className="mr-auto flex flex-col">
+          <span id="autosync-label" className="font-medium">Automatic sync</span>
+          <span className="text-[13px] text-ink-3">
+            {enabled ? "On · Up sends new transactions here as they happen." : "Off · transactions update when you sync."}
+          </span>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={!!enabled}
+          aria-labelledby="autosync-label"
+          onClick={toggle}
+          disabled={busy || enabled === null}
+          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60 ${enabled ? "bg-mint" : "bg-raised border border-line-strong"}`}
+        >
+          <span
+            className={`absolute top-1/2 size-5 -translate-y-1/2 rounded-full bg-white shadow transition-[left] ${enabled ? "left-6" : "left-1"}`}
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    </div>
   );
 }
 

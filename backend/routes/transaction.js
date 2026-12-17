@@ -6,11 +6,7 @@ const Transaction = require("../models/transaction");
 const Category = require("../models/category");
 const User = require("../models/user");
 const { encrypt, decrypt } = require("../utils/encrypt");
-async function resolveUpApiKey(userId) {
-  const user = await User.findById(userId).select("upApiKey");
-  if (user?.upApiKey) return decrypt(user.upApiKey);
-  return process.env.UP_API_KEY ?? null;
-}
+const { UP_API, resolveUpApiKey, isValidSignature } = require("../utils/upWebhook");
 
 const encryptDesc = (desc) => desc ? encrypt(desc) : desc;
 const decryptDesc = (desc) => desc ? decrypt(desc) : desc;
@@ -247,6 +243,91 @@ router.post("/sync", authMiddleware, async (req, res) => {
   } catch (error) {
     console.error("Error fetching transactions from Up API:", error);
     res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+/**
+ * Up Bank webhook receiver (no login: Up calls it). The event names the webhook
+ * it was sent for; we find the user who registered that webhook and check the
+ * signature with their secret before trusting anything in the body.
+ */
+router.post("/up-webhook", async (req, res) => {
+  try {
+    const event = req.body?.data;
+    const webhookId = event?.relationships?.webhook?.data?.id;
+    if (typeof webhookId !== "string") return res.status(400).json({ message: "Bad event" });
+
+    const user = await User.findOne({ upWebhookId: webhookId }).select("+upWebhookSecret");
+    if (!user?.upWebhookSecret) return res.status(404).json({ message: "Unknown webhook" });
+
+    const signature = req.get("X-Up-Authenticity-Signature");
+    if (!isValidSignature(req.rawBody, signature, decrypt(user.upWebhookSecret))) {
+      return res.status(401).json({ message: "Invalid signature" });
+    }
+
+    const eventType = event.attributes?.eventType;
+    const transactionId = event.relationships?.transaction?.data?.id;
+    if (eventType === "PING" || typeof transactionId !== "string") return res.json({ ok: true });
+
+    const userId = user._id;
+    if (eventType === "TRANSACTION_DELETED") {
+      await Transaction.deleteOne({ userId, transactionId });
+      return res.json({ ok: true });
+    }
+    if (eventType !== "TRANSACTION_CREATED" && eventType !== "TRANSACTION_SETTLED") {
+      return res.json({ ok: true });
+    }
+
+    // The event only carries the id: fetch the transaction itself.
+    const upApiKey = await resolveUpApiKey(userId);
+    if (!upApiKey) return res.json({ ok: true });
+    const headers = { Authorization: `Bearer ${upApiKey}` };
+    const txnRes = await fetch(`${UP_API}/transactions/${encodeURIComponent(transactionId)}`, { headers });
+    if (!txnRes.ok) return res.status(502).json({ message: "Couldn't fetch transaction" }); // Up retries
+    const tsn = (await txnRes.json()).data;
+
+    // Same rule as /sync: only the spendings (TRANSACTIONAL) account is tracked.
+    const accRes = await fetch(`${UP_API}/accounts?filter[accountType]=TRANSACTIONAL`, { headers });
+    const spendingsId = accRes.ok ? (await accRes.json()).data?.[0]?.id : null;
+    const accountId = tsn.relationships?.account?.data?.id;
+    if (!spendingsId || accountId !== spendingsId) return res.json({ ok: true });
+
+    const { ensureCategory, resolveCategoryId } = await buildCategoryHelpers(userId);
+    const upCategoryId = tsn.relationships?.category?.data?.id ?? null;
+    const categoryId = resolveCategoryId(upCategoryId, tsn.attributes.description);
+
+    const existing = await Transaction.findOne({ userId, transactionId });
+    if (existing) {
+      // Settling can change the status and settle date; keep any category the user picked.
+      await Transaction.updateOne(
+        { _id: existing._id },
+        { status: tsn.attributes.status, settleDate: tsn.attributes.settledAt, accountId, syncedAt: new Date() }
+      );
+    } else {
+      await ensureCategory(categoryId);
+      try {
+        await Transaction.create({
+          userId,
+          transactionId,
+          transactionDate: tsn.attributes.createdAt,
+          settleDate: tsn.attributes.settledAt,
+          status: tsn.attributes.status,
+          currency: tsn.attributes.amount.currencyCode,
+          valueInCents: tsn.attributes.amount.valueInBaseUnits,
+          description: encryptDesc(tsn.attributes.description),
+          categoryId,
+          upCategoryId,
+          accountId,
+          syncedAt: new Date(),
+        });
+      } catch (e) {
+        if (e.code !== 11000) throw e; // a sync saved it at the same moment
+      }
+    }
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("Up webhook error:", error);
+    res.status(500).json({ message: "Internal Server Error" });
   }
 });
 

@@ -66,6 +66,19 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
     sync({ silent: true });
   }, [sync]);
 
+  useEffect(() => {
+    // Transactions can arrive in the background (automatic sync), so refresh
+    // what's on screen when the user returns to the tab, at most once a minute.
+    let last = Date.now();
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 60_000) return;
+      last = Date.now();
+      setVersion((v) => v + 1);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
   return (
     <SyncContext.Provider
       value={{ syncing, lastSyncedAt, result, clearResult: () => setResult(null), upToken, setUpToken, version, sync }}

@@ -6,6 +6,7 @@ const { encrypt, decrypt } = require("../utils/encrypt");
 const { randomInt } = require("crypto");
 const { sendMail } = require("../utils/mailer");
 const { verifyOtp, resendWait } = require("../utils/otp");
+const { resolveUpApiKey, createWebhook, deleteWebhook } = require("../utils/upWebhook");
 
 // PUT: update preferred display currency
 router.put("/preference", authMiddleware, async (req, res) => {
@@ -44,7 +45,7 @@ router.get("/profile", authMiddleware, async (req, res) => {
   try {
     const userId = req.user.userId;
 
-    const user = await User.findById(userId).select("-password -refreshToken -otp -otpExpiry -upApiKey");
+    const user = await User.findById(userId).select("-password -refreshToken -otp -otpExpiry -upApiKey -upWebhookSecret");
 
     if (!user) {
       return res.status(404).json({ message: "User Not Found" });
@@ -120,6 +121,8 @@ router.put("/up-token", authMiddleware, async (req, res) => {
       return res.status(400).json({ message: "Invalid Up Bank API key. Check your token and try again." });
     }
 
+    // A webhook belongs to the token that created it, so the old one goes with the old token.
+    await removeUpWebhook(req.user.userId);
     await User.findByIdAndUpdate(req.user.userId, { upApiKey: encrypt(upApiKey) });
     res.json({
       message: "Up Bank token saved",
@@ -127,6 +130,70 @@ router.put("/up-token", authMiddleware, async (req, res) => {
     });
   } catch (error) {
     console.error("Error saving Up token:", error);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+});
+
+// ─── Automatic sync (Up Bank webhook) ─────────────────────────────────────────
+
+/** Deletes the user's webhook at Up (best effort) and forgets it. */
+async function removeUpWebhook(userId) {
+  const user = await User.findById(userId).select("upWebhookId");
+  if (!user?.upWebhookId) return;
+  try {
+    const apiKey = await resolveUpApiKey(userId);
+    if (apiKey) await deleteWebhook(apiKey, user.upWebhookId);
+  } catch (err) {
+    console.error("Couldn't delete Up webhook:", err.message);
+  }
+  await User.updateOne({ _id: userId }, { $unset: { upWebhookId: 1, upWebhookSecret: 1 } });
+}
+
+router.get("/up-webhook", authMiddleware, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.userId).select("upWebhookId");
+    res.json({ enabled: !!user?.upWebhookId });
+  } catch (error) {
+    console.error("Error reading auto-sync status:", error);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+});
+
+router.post("/up-webhook", authMiddleware, async (req, res) => {
+  try {
+    const apiKey = await resolveUpApiKey(req.user.userId);
+    if (!apiKey) return res.status(400).json({ message: "Connect Up Bank first." });
+
+    // PUBLIC_API_URL is this backend's public https address; Up must be able to reach it.
+    const base = (process.env.PUBLIC_API_URL || `https://${req.get("host")}`).replace(/\/$/, "");
+    if (!base.startsWith("https://") || /localhost|127\.0\.0\.1/.test(base)) {
+      return res.status(400).json({ message: "Automatic sync only works on the deployed site." });
+    }
+
+    await removeUpWebhook(req.user.userId);
+    let webhook;
+    try {
+      webhook = await createWebhook(apiKey, `${base}/api/v1/transactions/up-webhook`);
+    } catch (err) {
+      return res.status(502).json({ message: `Up Bank refused: ${err.message}` });
+    }
+    await User.updateOne(
+      { _id: req.user.userId },
+      { upWebhookId: webhook.id, upWebhookSecret: encrypt(webhook.secretKey) }
+    );
+    res.json({ enabled: true });
+  } catch (error) {
+    console.error("Error enabling auto-sync:", error);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+});
+
+router.delete("/up-webhook", authMiddleware, async (req, res) => {
+  try {
+    await removeUpWebhook(req.user.userId);
+    res.json({ enabled: false });
+  } catch (error) {
+    console.error("Error disabling auto-sync:", error);
     res.status(500).json({ message: "Internal Server Error" });
   }
 });

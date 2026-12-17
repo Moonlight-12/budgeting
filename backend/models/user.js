@@ -6,6 +6,8 @@ const userSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
   refreshToken: { type: String },
   upApiKey: { type: String },
+  upWebhookId: { type: String, index: { sparse: true } }, // Up Bank webhook for automatic sync
+  upWebhookSecret: { type: String, select: false }, // encrypted signing secret for that webhook
   googleId: { type: String, sparse: true },
   email: { type: String, sparse: true },
   pendingEmail: { type: String }, // address awaiting OTP confirmation when linking an email

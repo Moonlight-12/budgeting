@@ -36,7 +36,8 @@ app.use(cors({
   },
   credentials: true
 }));
-app.use(express.json({ limit: '1mb' }));
+// Keep the raw bytes too: Up Bank webhook signatures are computed over them.
+app.use(express.json({ limit: '1mb', verify: (req, res, buf) => { req.rawBody = buf; } }));
 app.use(cookieParser());
 
 // Rate limiting
